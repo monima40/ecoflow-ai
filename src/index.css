@@ -1,0 +1,21 @@
+@tailwind base;@tailwind components;@tailwind utilities;
+@layer base {
+ html { @apply scroll-smooth; }
+ body { @apply min-w-[320px] bg-slate-50 font-sans text-slate-700 antialiased; }
+ button, input, select, textarea { font: inherit; }
+ button { @apply cursor-pointer; }
+ :focus-visible { @apply outline-none ring-2 ring-teal-600 ring-offset-2; }
+ ::selection { @apply bg-teal-100 text-teal-950; }
+ h2 { @apply tracking-tight; }
+}
+@layer components {
+ input, select, textarea {
+  @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm transition placeholder:text-slate-400 hover:border-slate-300 focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-600/10;
+ }
+ input[type=checkbox], input[type=range] { @apply w-auto p-0 shadow-none; }
+ input[type=checkbox] { @apply h-4 w-4 rounded border-slate-300 accent-teal-700; }
+ input[type=range] { @apply accent-teal-700; }
+ th { @apply whitespace-nowrap bg-slate-50/90 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500; }
+ td { @apply border-t border-slate-100 px-4 py-3 text-sm text-slate-600; }
+ tbody tr { @apply transition-colors hover:bg-slate-50/80; }
+}
