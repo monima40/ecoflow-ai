@@ -9,7 +9,74 @@ export default function Overview(){
  const last=readings.at(-1),ref=readings.at(-7),active=alerts.filter(a=>a.status!=='Resolved'),crit=active.some(a=>a.severity==='Critical');
  const etp=crit?'Action Required':active.length||worst(last,cfg)!=='Normal'?'Attention Required':'Normal',ai=active[0];
  const rows=[['Inlet monitoring',settings.sensors.inlet],['Treatment process',settings.sensors.process],['Outlet monitoring',settings.sensors.outlet]];
+ 
+ 
  return <div className="space-y-6 sm:space-y-7">
+
+
+<Card className="p-5 sm:p-6">
+  <div className="mb-5">
+    <h2 className="font-semibold text-navy-900">
+      Wastewater Treatment Flow
+    </h2>
+    <p className="mt-1 text-xs text-slate-500">
+      Monitoring points across the treatment process.
+    </p>
+  </div>
+
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    {rows.map(([label, online], index) => {
+      const names = ["Inlet", "Treatment", "Outlet"];
+      const descriptions = [
+        "Incoming wastewater",
+        "ETP treatment process",
+        "Treated wastewater",
+      ];
+
+      const needsReview =
+        index === 1 && worst(last, cfg) !== "Normal";
+
+      const status = !online
+        ? "Offline"
+        : needsReview
+          ? "Needs review"
+          : "Online";
+
+      return (
+        <div
+          key={label}
+          className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-navy-900">
+              {names[index]}
+            </span>
+            <Badge
+              v={!online ? "Warning" : needsReview ? "Warning" : "Normal"}
+            >
+              {status}
+            </Badge>
+          </div>
+
+          <p className="mt-2 text-xs text-slate-500">
+            {descriptions[index]}
+          </p>
+
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-200">
+            <div
+              className={`h-full rounded-full ${
+                online && !needsReview
+                  ? "w-full bg-emerald-500"
+                  : "w-1/2 bg-amber-500"
+              }`}
+            />
+          </div>
+        </div>
+      );
+    })}
+  </div>
+</Card>
+
   <div className="flex flex-wrap items-end justify-between gap-3">
    <div><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-800">Plant operations</p><p className="mt-1 text-sm text-slate-500">A clear view of current treatment performance and alerts.</p></div>
    <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800"><span className="h-1.5 w-1.5 rounded-full bg-amber-500"/>Demo data</span>
