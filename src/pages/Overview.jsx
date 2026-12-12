@@ -9,73 +9,127 @@ export default function Overview(){
  const last=readings.at(-1),ref=readings.at(-7),active=alerts.filter(a=>a.status!=='Resolved'),crit=active.some(a=>a.severity==='Critical');
  const etp=crit?'Action Required':active.length||worst(last,cfg)!=='Normal'?'Attention Required':'Normal',ai=active[0];
  const rows=[['Inlet monitoring',settings.sensors.inlet],['Treatment process',settings.sensors.process],['Outlet monitoring',settings.sensors.outlet]];
- 
+ const parameterStatuses = KEYS.map(k => ({
+  key: k,
+  label: PARAMS[k].label,
+  status: statusOf(k, last[k], cfg),
+}));
+
+const normalCount = parameterStatuses.filter(
+  p => p.status === 'Normal'
+).length;
+
+const warningCount = parameterStatuses.filter(
+  p => p.status === 'Warning'
+).length;
+
+const criticalCount = parameterStatuses.filter(
+  p => p.status === 'Critical'
+).length;
+
+// Indicative demo score based on configured parameter ranges.
+const healthScore = Math.round(
+  parameterStatuses.reduce((total, p) => {
+    return total + (
+      p.status === 'Normal' ? 100 :
+      p.status === 'Warning' ? 65 : 30
+    );
+  }, 0) / parameterStatuses.length
+);
+
+const healthStatus =
+  criticalCount > 0 ? 'Critical' :
+  warningCount > 0 ? 'Warning' : 'Good';
+
+const scoreColor =
+  criticalCount > 0 ? 'text-red-600' :
+  warningCount > 0 ? 'text-amber-600' : 'text-emerald-600';
  
  return <div className="space-y-6 sm:space-y-7">
 
 
-<Card className="p-5 sm:p-6">
+
+<Card className="overflow-hidden p-5 sm:p-6">
   <div className="mb-5">
-    <h2 className="font-semibold text-navy-900">
-      Wastewater Treatment Flow
+    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-800">
+      Overall Summary
+    </p>
+
+    <h2 className="mt-1 text-lg font-semibold text-navy-900">
+      Water Quality Overview
     </h2>
-    <p className="mt-1 text-xs text-slate-500">
-      Monitoring points across the treatment process.
+
+    <p className="mt-1 text-sm text-slate-500">
+      A quick overview of current ETP monitoring performance.
     </p>
   </div>
 
-  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-    {rows.map(([label, online], index) => {
-      const names = ["Inlet", "Treatment", "Outlet"];
-      const descriptions = [
-        "Incoming wastewater",
-        "ETP treatment process",
-        "Treated wastewater",
-      ];
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 
-      const needsReview =
-        index === 1 && worst(last, cfg) !== "Normal";
+    {/* Overall Health Score */}
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <p className="text-sm text-slate-500">
+        Overall Health Score
+      </p>
 
-      const status = !online
-        ? "Offline"
-        : needsReview
-          ? "Needs review"
-          : "Online";
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className={`text-3xl font-bold ${scoreColor}`}>
+          {healthScore}
+          <span className="text-base text-slate-400">/100</span>
+        </span>
 
-      return (
-        <div
-          key={label}
-          className="rounded-xl border border-slate-200 bg-slate-50 p-4"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-navy-900">
-              {names[index]}
-            </span>
-            <Badge
-              v={!online ? "Warning" : needsReview ? "Warning" : "Normal"}
-            >
-              {status}
-            </Badge>
-          </div>
+        <Badge v={healthStatus === 'Good' ? 'Normal' : healthStatus}>
+          {healthStatus}
+        </Badge>
+      </div>
+    </div>
 
-          <p className="mt-2 text-xs text-slate-500">
-            {descriptions[index]}
-          </p>
+    {/* Normal Parameters */}
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <p className="text-sm text-slate-500">
+        Normal Parameters
+      </p>
 
-          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-200">
-            <div
-              className={`h-full rounded-full ${
-                online && !needsReview
-                  ? "w-full bg-emerald-500"
-                  : "w-1/2 bg-amber-500"
-              }`}
-            />
-          </div>
-        </div>
-      );
-    })}
+      <p className="mt-3 text-3xl font-bold text-emerald-600">
+        {normalCount}
+        <span className="text-base text-slate-400">/3</span>
+      </p>
+    </div>
+
+    {/* Need Attention */}
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <p className="text-sm text-slate-500">
+        Need Attention
+      </p>
+
+      <p className="mt-3 text-3xl font-bold text-amber-600">
+        {warningCount + criticalCount}
+      </p>
+
+      <p className="mt-1 text-xs text-slate-500">
+        {warningCount} warning · {criticalCount} critical
+      </p>
+    </div>
+
+    {/* Active Alerts */}
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <p className="text-sm text-slate-500">
+        Active AI Alerts
+      </p>
+
+      <p className="mt-3 text-3xl font-bold text-navy-900">
+        {active.length}
+      </p>
+
+      <p className="mt-1 text-xs text-slate-500">
+        Open or acknowledged alerts
+      </p>
+    </div>
+
   </div>
 </Card>
+
+
 
   <div className="flex flex-wrap items-end justify-between gap-3">
    <div><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-800">Plant operations</p><p className="mt-1 text-sm text-slate-500">A clear view of current treatment performance and alerts.</p></div>
