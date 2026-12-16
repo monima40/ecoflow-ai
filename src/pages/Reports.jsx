@@ -5,12 +5,14 @@ import {Card,Badge,Btn,Skeleton,useReady,Empty,SimTag,cx} from '../components/ui
 const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const keyOf=(t,per)=>{const d=new Date(t);if(per==='monthly')return day(d).slice(0,7);if(per==='weekly'){const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return 'Wk '+day(x)}return day(d)};
 export default function Reports(){
- const {readings,alerts,settings}=useApp(),ready=useReady(),cfg=settings.ai,[per,setPer]=useState('daily'),
+ const {readings,readingsLoading,readingsError,fetchReadings,alerts,settings}=useApp(),ready=useReady(),cfg=settings.ai,[per,setPer]=useState('daily'),
   [from,setFrom]=useState(day(new Date(Date.now()-30*864e5))),[to,setTo]=useState(day(new Date()));
  const f=new Date(from+'T00:00:00').getTime(),t=new Date(to+'T00:00:00').getTime()+864e5;
  const buckets=useMemo(()=>{const m={};readings.filter(r=>r.t>=f&&r.t<t).forEach(r=>{const k=keyOf(r.t,per);(m[k]=m[k]||{label:k,n:0,ph:0,temp:0,turb:0,out:0});const b=m[k];b.n++;KEYS.forEach(q=>b[q]+=r[q]);if(worst(r,cfg)!=='Normal')b.out++});
   return Object.values(m).map(b=>({...b,ph:+(b.ph/b.n).toFixed(2),temp:+(b.temp/b.n).toFixed(1),turb:+(b.turb/b.n).toFixed(1)}))},[readings,per,from,to,cfg]);
  if(!ready)return <Skeleton/>;
+ if(readingsLoading && readings.length===0) return <Card className="p-5"><p className="text-sm text-slate-500">Loading readings from the server...</p></Card>;
+ if(readingsError && readings.length===0) return <Card className="p-5"><p className="text-sm text-red-700">{readingsError}</p><Btn v="secondary" className="mt-3" onClick={fetchReadings}>Try again</Btn></Card>;
  const al=alerts.filter(a=>a.t>=f&&a.t<t),stat=['Open','Acknowledged','Resolved'].map(s=>({s,n:al.filter(a=>a.status===s).length}));
  const exportCsv=()=>download('ecoflow-ai-'+per+'-report.csv',[['SIMULATED DEMO DATA - not verified compliance results'],['Period','Readings','Avg pH','Avg temp C','Avg turbidity NTU','Readings outside configured range'],...buckets.map(b=>[b.label,b.n,b.ph,b.temp,b.turb,b.out]),[],['Alert ID','Time','Parameter','Severity','Status','Notes'],...al.map(a=>[a.id,fmt(a.t),a.parameter,a.severity,a.status,a.notes.length])]);
  return <div className="space-y-6">

@@ -4,9 +4,12 @@ import {useApp} from '../store';import {KEYS,PARAMS,statusOf,worst,fmt} from '..
 import {Card,Badge,Btn,StatCard,Tip,Skeleton,useReady,SimTag,Empty} from '../components/ui';import TrendChart from '../components/TrendChart';
 const ICON={ph:Droplets,temp:Thermometer,turb:Waves};
 export default function Overview(){
- const {readings,alerts,settings}=useApp(),nav=useNavigate(),ready=useReady(),[range,setRange]=useState(24),cfg=settings.ai;
+ const {readings,readingsLoading,readingsError,fetchReadings,alerts,settings}=useApp(),nav=useNavigate(),ready=useReady(),[range,setRange]=useState(24),cfg=settings.ai;
  if(!ready)return <Skeleton/>;
- const last=readings.at(-1),ref=readings.at(-7),active=alerts.filter(a=>a.status!=='Resolved'),crit=active.some(a=>a.severity==='Critical');
+ if(readingsLoading && readings.length===0) return <Card className="p-5"><p className="text-sm text-slate-500">Loading readings from the server...</p></Card>;
+ if(readingsError && readings.length===0) return <Card className="p-5"><p className="text-sm text-red-700">{readingsError}</p><Btn v="secondary" className="mt-3" onClick={fetchReadings}>Try again</Btn></Card>;
+ if(!readings.length) return <Card className="p-5"><Empty text="No water readings found yet. Go to Water Monitoring to add a manual reading or simulate one."/></Card>;
+ const last=readings.at(-1),ref=readings.at(-7)||readings[0],active=alerts.filter(a=>a.status!=='Resolved'),crit=active.some(a=>a.severity==='Critical');
  const etp=crit?'Action Required':active.length||worst(last,cfg)!=='Normal'?'Attention Required':'Normal',ai=active[0];
  const rows=[['Inlet monitoring',settings.sensors.inlet],['Treatment process',settings.sensors.process],['Outlet monitoring',settings.sensors.outlet]];
  
