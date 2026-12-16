@@ -22,11 +22,11 @@ router.post("/login", async (req, res) => {
       email: email.toLowerCase().trim()
     }).select("+password");
 
-    console.log("Login diagnostic:", {
-  userFound: Boolean(user),
-  isActive: user?.isActive,
-  passwordFieldPresent: Boolean(user?.password)
-});
+//     console.log("Login diagnostic:", {
+//   userFound: Boolean(user),
+//   isActive: user?.isActive,
+//   passwordFieldPresent: Boolean(user?.password)
+// });
 
     if (!user || !user.isActive) {
       return res.status(401).json({
@@ -36,8 +36,8 @@ router.post("/login", async (req, res) => {
 
     const isMatch = await bcrypt.compare(password, user.password);
 
-    console.log("Password matched:", isMatch);
-    
+    //console.log("Password matched:", isMatch);
+
     if (!isMatch) {
       return res.status(401).json({
         message: "Invalid email or password."
