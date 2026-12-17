@@ -1,0 +1,5 @@
+configuration,accuracy,precision,recall,f1_score,tn,fp,fn,tp,false_positive_rate,normal_n,normal_anomaly_detected,normal_anomaly_total,normal_normal_false_alarms,normal_normal_total,gradual_deterioration_n,gradual_deterioration_anomaly_detected,gradual_deterioration_anomaly_total,gradual_deterioration_normal_false_alarms,gradual_deterioration_normal_total,sudden_pollution_n,sudden_pollution_anomaly_detected,sudden_pollution_anomaly_total,sudden_pollution_normal_false_alarms,sudden_pollution_normal_total,selected
+baseline_model.pkl,0.892857,0.816327,1.000000,0.898876,70,18,0,80,0.204545,24,0,0,6,24,72,58,58,2,14,72,22,22,10,50,False
+IF_200_contamination_0.01,0.988095,0.975610,1.000000,0.987654,86,2,0,80,0.022727,24,0,0,0,24,72,58,58,1,14,72,22,22,1,50,True
+IF_400_contamination_0.03,0.976190,0.952381,1.000000,0.975610,84,4,0,80,0.045455,24,0,0,1,24,72,58,58,2,14,72,22,22,1,50,False
+IF_400_contamination_0.05,0.970238,0.941176,1.000000,0.969697,83,5,0,80,0.056818,24,0,0,2,24,72,58,58,2,14,72,22,22,1,50,False
