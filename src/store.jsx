@@ -1,6 +1,29 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+} from 'react';
+
 import API from './lib/api';
+
+import {
+  analyzeReading,
+  fetchAIHistory,
+  fetchAIAlerts,
+} from './lib/aiService';
+
+import {
+  adaptAIRecord,
+  adaptAIHistory,
+  adaptAIAlerts,
+} from './lib/aiAdapter';
+
 import { useAuth } from './auth/AuthContext';
+
 import {
   seedAlerts,
   seedUsers,
@@ -22,11 +45,13 @@ function usePersist(k, d) {
       return d();
     }
   });
+
   useEffect(() => {
     try {
       localStorage.setItem('eg_' + k, JSON.stringify(v));
     } catch {}
   }, [v]);
+
   return [v, s];
 }
 
@@ -34,21 +59,40 @@ const A = 'System Administrator';
 const O = 'ETP Operator';
 const S = 'ETP Supervisor';
 
-const canCreateRoles = ['ETP Operator', 'ETP Supervisor', 'System Administrator'];
+const canCreateRoles = [
+  'ETP Operator',
+  'ETP Supervisor',
+  'System Administrator',
+];
+
+const canViewAIRoles = [
+  'ETP Operator',
+  'ETP Supervisor',
+  'System Administrator',
+  'Factory Manager',
+];
 
 // Convert a MongoDB water-reading document into the shape the existing
 // dashboard components expect (engine.js uses: id, t, ph, temp, turb, sim).
 const mapReading = (r) => {
-  const recordedAt = r.recordedAt || r.createdAt || new Date().toISOString();
-  const t = typeof r.t === 'number' ? r.t : new Date(recordedAt).getTime();
+  const recordedAt =
+    r.recordedAt || r.createdAt || new Date().toISOString();
+
+  const t =
+    typeof r.t === 'number'
+      ? r.t
+      : new Date(recordedAt).getTime();
+
   return {
     id: r._id || r.id || 'R' + t,
     t,
     ph: Number(r.ph),
     temp: Number(r.temperature ?? r.temp),
     turb: Number(r.turbidity ?? r.turb),
+
     // "sim" is used by the UI to show the "Simulated" badge.
     sim: r.source ? r.source === 'simulated' : !!r.sim,
+
     source: r.source || (r.sim ? 'simulated' : 'manual'),
     recordedBy: r.recordedBy || null,
   };
@@ -61,16 +105,40 @@ export function AppProvider({ children }) {
   const [readingsLoading, setReadingsLoading] = useState(false);
   const [readingsError, setReadingsError] = useState('');
 
+  // Backend AI state, separate from simulated alerts.
+  const [aiHistory, setAIHistory] = useState([]);
+  const [aiAlerts, setAIAlerts] = useState([]);
+  const [aiLoading, setAILoading] = useState(false);
+  const [aiError, setAIError] = useState('');
+  const [aiAnalyzing, setAIAnalyzing] = useState(false);
+  const [aiAnalysisError, setAIAnalysisError] = useState('');
+  const [latestAIAnalysis, setLatestAIAnalysis] = useState(null);
+
+  // Guards for duplicate requests and stale session responses.
+  const aiRequestRef = useRef(null);
+  const aiRefreshRef = useRef(0);
+  const aiSessionRef = useRef(null);
+
   const [alerts, setAlerts] = usePersist('alerts', seedAlerts);
   const [users, setUsers] = usePersist('users', seedUsers);
-  const [settings, setSettings] = usePersist('settings', () => DEFAULT_SETTINGS);
+
+  const [settings, setSettings] = usePersist(
+    'settings',
+    () => DEFAULT_SETTINGS
+  );
+
   const [role, setRole] = usePersist('role', () => O);
   const [toasts, setToasts] = useState([]);
 
   const toast = useCallback((msg, type = 'ok') => {
     const id = Math.random();
+
     setToasts((t) => [...t, { id, msg, type }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3800);
+
+    setTimeout(
+      () => setToasts((t) => t.filter((x) => x.id !== id)),
+      3800
+    );
   }, []);
 
   const user = users.find((u) => u.role === role && u.active) || {
@@ -79,13 +147,73 @@ export function AppProvider({ children }) {
   };
 
   const can = (a) =>
-    ({ users: [A], ack: [A, O, S], note: [A, O, S], resolve: [A, S], settings: [A, S] }[a] || []).includes(role);
+    (
+      {
+        users: [A],
+        ack: [A, O, S],
+        note: [A, O, S],
+        resolve: [A, S],
+        settings: [A, S],
+      }[a] || []
+    ).includes(role);
 
-  // Real permission from the logged-in backend user (used for API actions).
+  // Real permission from the logged-in backend user.
   const canCreateReading = canCreateRoles.includes(authUser?.role);
 
+  // Backend AI permissions.
+  const canAnalyze =
+    Boolean(session?.token) &&
+    canCreateRoles.includes(authUser?.role);
+
+  const canViewAI =
+    Boolean(session?.token) &&
+    canViewAIRoles.includes(authUser?.role);
+
+  // Identify the current authenticated AI session.
+  const aiSessionKey = JSON.stringify([
+    session?.token ?? null,
+    authUser?._id ?? authUser?.id ?? null,
+    authUser?.factoryId ?? null,
+    authUser?.role ?? null,
+  ]);
+
+  // Reset backend AI state whenever the authenticated session changes.
+  useEffect(() => {
+    const scope = { key: aiSessionKey };
+
+    aiSessionRef.current = scope;
+
+    aiRefreshRef.current += 1;
+    aiRequestRef.current = null;
+
+    setAIHistory([]);
+    setAIAlerts([]);
+    setLatestAIAnalysis(null);
+    setAILoading(false);
+    setAIAnalyzing(false);
+    setAIError('');
+    setAIAnalysisError('');
+
+    return () => {
+      if (aiSessionRef.current === scope) {
+        aiSessionRef.current = null;
+        aiRefreshRef.current += 1;
+        aiRequestRef.current = null;
+      }
+    };
+  }, [aiSessionKey]);
+
   const updateAlert = (id, p) =>
-    setAlerts((l) => l.map((x) => (x.id === id ? { ...x, ...(typeof p === 'function' ? p(x) : p) } : x)));
+    setAlerts((l) =>
+      l.map((x) =>
+        x.id === id
+          ? {
+              ...x,
+              ...(typeof p === 'function' ? p(x) : p),
+            }
+          : x
+      )
+    );
 
   const fetchReadings = useCallback(async () => {
     if (!session?.token) {
@@ -93,16 +221,30 @@ export function AppProvider({ children }) {
       setReadingsError('');
       return;
     }
+
     setReadingsLoading(true);
     setReadingsError('');
+
     try {
-      const response = await API.get('/readings', { params: { limit: 500 } });
-      const items = Array.isArray(response.data?.readings) ? response.data.readings : [];
+      const response = await API.get('/readings', {
+        params: { limit: 500 },
+      });
+
+      const items = Array.isArray(response.data?.readings)
+        ? response.data.readings
+        : [];
+
       // API returns newest first; the dashboard expects chronological order.
-      const mapped = items.map(mapReading).sort((a, b) => a.t - b.t);
+      const mapped = items
+        .map(mapReading)
+        .sort((a, b) => a.t - b.t);
+
       setReadings(mapped);
     } catch (err) {
-      const message = err.response?.data?.message || 'Unable to load water readings from the server.';
+      const message =
+        err.response?.data?.message ||
+        'Unable to load water readings from the server.';
+
       setReadingsError(message);
     } finally {
       setReadingsLoading(false);
@@ -114,44 +256,378 @@ export function AppProvider({ children }) {
     fetchReadings();
   }, [fetchReadings]);
 
+
+
+
+
+  // Retrieve backend AI history and anomaly alerts.
+  const refreshAIData = useCallback(async () => {
+    const scope = aiSessionRef.current;
+
+    if (!canViewAI || !scope || scope.key !== aiSessionKey) {
+      return { ok: false, message: 'AI access is unavailable.' };
+    }
+
+    const requestId = ++aiRefreshRef.current;
+
+    const isCurrent = () =>
+      aiSessionRef.current === scope &&
+      aiRefreshRef.current === requestId;
+
+    setAILoading(true);
+    setAIError('');
+
+    try {
+      const [history, anomalies] = await Promise.all([
+        fetchAIHistory(1, 100),
+        fetchAIAlerts(1, 100),
+      ]);
+
+      if (!isCurrent()) {
+        return { ok: false, message: 'Request superseded.' };
+      }
+
+      if (!history.ok || !anomalies.ok) {
+        const message =
+          history.message ||
+          anomalies.message ||
+          'Unable to retrieve AI data.';
+
+        setAIError(message);
+
+        return { ok: false, message };
+      }
+
+      const mappedHistory = adaptAIHistory(history.records);
+      const mappedAlerts = adaptAIAlerts(anomalies.records);
+
+      // Avoid displaying the same analysis document twice.
+      const uniqueHistory = [
+        ...new Map(
+          mappedHistory.map((item) => [item.id, item])
+        ).values(),
+      ];
+
+      const uniqueAlerts = [
+        ...new Map(
+          mappedAlerts.map((item) => [item.id, item])
+        ).values(),
+      ];
+
+      setAIHistory(uniqueHistory);
+      setAIAlerts(uniqueAlerts);
+
+      return {
+        ok: true,
+        history: uniqueHistory,
+        alerts: uniqueAlerts,
+      };
+    } catch (error) {
+      const message =
+        error.message || 'Unable to retrieve AI data.';
+
+      if (isCurrent()) {
+        setAIError(message);
+      }
+
+      return { ok: false, message };
+    } finally {
+      if (isCurrent()) {
+        setAILoading(false);
+      }
+    }
+  }, [canViewAI, aiSessionKey]);
+
+  // Load backend AI records for the authenticated session.
+  useEffect(() => {
+    if (canViewAI) {
+      refreshAIData();
+    }
+  }, [canViewAI, refreshAIData]);
+
+  // Request backend analysis for a confirmed saved reading.
+  const runMLAnalysis = async (readingId = null) => {
+    const scope = aiSessionRef.current;
+
+    if (!canAnalyze || !scope || scope.key !== aiSessionKey) {
+      return {
+        ok: false,
+        message: 'Your role does not have permission to run ML analysis.',
+      };
+    }
+
+    if (aiRequestRef.current) {
+      return {
+        ok: false,
+        message: 'An analysis is already in progress.',
+      };
+    }
+
+    const request = {};
+    aiRequestRef.current = request;
+
+    const isCurrent = () =>
+      aiSessionRef.current === scope &&
+      aiRequestRef.current === request;
+
+    setAIAnalyzing(true);
+    setAIAnalysisError('');
+
+    const fail = (message) => {
+      if (isCurrent()) {
+        setAIAnalysisError(message);
+        toast(message, 'err');
+      }
+
+      return { ok: false, message };
+    };
+
+    try {
+      // Retrieve confirmed readings from the authenticated factory.
+      const response = await API.get('/readings', {
+        params: { limit: 500 },
+      });
+
+      if (!isCurrent()) {
+        return { ok: false, message: 'Session changed.' };
+      }
+
+      if (!Array.isArray(response.data?.readings)) {
+        return fail('Invalid water readings response.');
+      }
+
+      const savedReadings = response.data.readings
+        .map(mapReading)
+        .sort((a, b) => a.t - b.t);
+
+      const reading = readingId
+        ? savedReadings.find((item) => item.id === readingId)
+        : savedReadings.at(-1);
+
+      if (!reading) {
+        return fail('No saved water reading is available.');
+      }
+
+      // Only actual MongoDB ObjectIds may be linked.
+      if (!/^[a-f0-9]{24}$/i.test(String(reading.id))) {
+        return fail('The selected reading has an invalid database ID.');
+      }
+
+      if (
+        ![reading.ph, reading.temp, reading.turb].every(
+          Number.isFinite
+        )
+      ) {
+        return fail('The saved reading contains invalid values.');
+      }
+
+      if (
+        !['manual', 'simulated', 'sensor'].includes(reading.source)
+      ) {
+        return fail('The saved reading has an invalid source.');
+      }
+
+      // Check saved analyses before submitting another prediction.
+      let page = 1;
+      let existing = null;
+
+      do {
+        const history = await fetchAIHistory(page, 100);
+
+        if (!isCurrent()) {
+          return { ok: false, message: 'Session changed.' };
+        }
+
+        if (!history.ok) {
+          return fail(
+            history.message ||
+            'Unable to check previous AI analyses.'
+          );
+        }
+
+        existing = history.records.find(
+          (item) =>
+            String(item.readingId) === String(reading.id) &&
+            item.isMock !== true
+        );
+
+        if (existing || page >= history.totalPages) {
+          break;
+        }
+
+        page += 1;
+      } while (true);
+
+      if (existing) {
+        const analysis = adaptAIRecord(existing);
+
+        if (!analysis) {
+          return fail('Invalid existing analysis record.');
+        }
+
+        setLatestAIAnalysis(analysis);
+
+        toast(
+          'This reading already has a saved analysis.',
+          'warn'
+        );
+
+        await refreshAIData();
+
+        if (!isCurrent()) {
+          return { ok: false, message: 'Session changed.' };
+        }
+
+        return {
+          ok: true,
+          reused: true,
+          analysis,
+        };
+      }
+
+      // Submit the exact values of the saved MongoDB reading.
+      const result = await analyzeReading(reading);
+
+      if (!isCurrent()) {
+        return { ok: false, message: 'Session changed.' };
+      }
+
+      if (!result.ok) {
+        return fail(result.message || 'ML analysis failed.');
+      }
+
+      const analysis = adaptAIRecord(result.analysis);
+
+      if (!analysis) {
+        return fail('Invalid backend analysis record.');
+      }
+
+      setLatestAIAnalysis(analysis);
+
+      if (analysis.isMock) {
+        toast(
+          'Backend returned a temporary mock prediction.',
+          'warn'
+        );
+      } else {
+        toast(
+          analysis.isAnomaly
+            ? 'Backend analysis detected an anomaly.'
+            : 'Backend analysis completed.',
+          analysis.isAnomaly ? 'warn' : 'ok'
+        );
+      }
+
+      await refreshAIData();
+
+      if (!isCurrent()) {
+        return { ok: false, message: 'Session changed.' };
+      }
+
+      return {
+        ok: true,
+        reused: false,
+        analysis,
+      };
+    } catch (error) {
+      return fail(
+        error.response?.data?.message ||
+        error.message ||
+        'Unable to complete ML analysis.'
+      );
+    } finally {
+      if (isCurrent()) {
+        aiRequestRef.current = null;
+        setAIAnalyzing(false);
+      }
+    }
+  };
+
+
+
   const saveDetection = (f) => {
-    const existing = alerts.find((a) => a.auto && a.readingId && a.readingId === f.readingId);
+    const existing = alerts.find(
+      (a) => a.auto && a.readingId && a.readingId === f.readingId
+    );
+
     if (existing) {
       toast('The latest reading already has an AI alert.', 'warn');
       return existing.id;
     }
+
     const latestId = alerts.reduce(
-      (max, a) => Math.max(max, Number.parseInt(String(a.id).replace(/^AL-/, ''), 10) || 0),
+      (max, a) =>
+        Math.max(
+          max,
+          Number.parseInt(
+            String(a.id).replace(/^AL-/, ''),
+            10
+          ) || 0
+        ),
       1000
     );
+
     const id = 'AL-' + (latestId + 1);
+
     setAlerts([{ ...f, id }, ...alerts]);
-    toast(id + ': simulated multi-parameter anomaly detected', 'crit');
+
+    toast(
+      id + ': simulated multi-parameter anomaly detected',
+      'crit'
+    );
+
     return id;
   };
 
+  // Existing simulated rule-based detection.
   const runAnalysis = () => {
     const f = detect(readings, settings.ai);
+
     if (!f) {
-      toast('Analysis complete: no unusual combination or trend in the latest reading.');
+      toast(
+        'Analysis complete: no unusual combination or trend in the latest reading.'
+      );
+
       return null;
     }
+
     return saveDetection(f);
   };
 
   // Save a reading to the backend, then refresh readings from the server.
   // Returns { ok: true, reading } on success, or { ok: false, message } on failure.
-  const createReading = async ({ ph, temperature, turbidity, source, recordedAt }) => {
+  const createReading = async ({
+    ph,
+    temperature,
+    turbidity,
+    source,
+    recordedAt,
+  }) => {
     if (!session?.token) {
-      return { ok: false, message: 'You must be logged in to save a reading.' };
+      return {
+        ok: false,
+        message: 'You must be logged in to save a reading.',
+      };
     }
+
     if (!canCreateReading) {
-      return { ok: false, message: 'Your role does not have permission to create readings.' };
+      return {
+        ok: false,
+        message: 'Your role does not have permission to create readings.',
+      };
     }
 
     try {
-      const payload = { ph, temperature, turbidity, source };
-      if (recordedAt) payload.recordedAt = recordedAt;
+      const payload = {
+        ph,
+        temperature,
+        turbidity,
+        source,
+      };
+
+      if (recordedAt) {
+        payload.recordedAt = recordedAt;
+      }
 
       const response = await API.post('/readings', payload);
       const saved = response.data?.reading;
@@ -166,10 +642,19 @@ export function AppProvider({ children }) {
         // by running after state update via a microtask-safe approach is not needed here.
       }
 
-      return { ok: true, reading: saved ? mapReading(saved) : null };
+      return {
+        ok: true,
+        reading: saved ? mapReading(saved) : null,
+      };
     } catch (err) {
-      const message = err.response?.data?.message || 'Unable to save the reading. Please try again.';
-      return { ok: false, message };
+      const message =
+        err.response?.data?.message ||
+        'Unable to save the reading. Please try again.';
+
+      return {
+        ok: false,
+        message,
+      };
     }
   };
 
@@ -177,12 +662,20 @@ export function AppProvider({ children }) {
   // then refresh the dashboard from the backend (no localStorage-only readings).
   const simulateReading = async () => {
     if (!canCreateReading) {
-      toast('Your role does not have permission to create readings.', 'warn');
-      return { ok: false, message: 'Permission denied.' };
+      toast(
+        'Your role does not have permission to create readings.',
+        'warn'
+      );
+
+      return {
+        ok: false,
+        message: 'Permission denied.',
+      };
     }
 
     const now = Date.now();
     const bad = !readings.length || !readings.at(-1).abn;
+
     const generated = bad
       ? abnormalReading(now)
       : normalReading(now, readings.length);
@@ -203,12 +696,25 @@ export function AppProvider({ children }) {
     // After a successful save, run detection on the latest local view.
     // We re-fetch happened inside createReading; detection uses current state,
     // so we also compute against the new reading for immediate feedback.
-    const next = [...readings, { id: result.reading?.id || 'R' + now, sim: true, ...generated }].slice(-2400);
+    const next = [
+      ...readings,
+      {
+        id: result.reading?.id || 'R' + now,
+        sim: true,
+        ...generated,
+      },
+    ].slice(-2400);
+
     const f = bad ? detect(next, settings.ai) : null;
+
     if (f) {
       saveDetection(f);
     } else {
-      toast(bad ? 'Reading recorded.' : 'Recovery reading recorded (simulated).');
+      toast(
+        bad
+          ? 'Reading recorded.'
+          : 'Recovery reading recorded (simulated).'
+      );
     }
 
     return { ok: true };
@@ -221,7 +727,10 @@ export function AppProvider({ children }) {
     setSettings(DEFAULT_SETTINGS);
     setRole(O);
     fetchReadings();
-    toast('Demo settings reset. Readings were reloaded from the server.');
+
+    toast(
+      'Demo settings reset. Readings were reloaded from the server.'
+    );
   };
 
   return (
@@ -248,10 +757,43 @@ export function AppProvider({ children }) {
         createReading,
         runAnalysis,
         resetDemo,
+
+        // Backend AI integration.
+        aiHistory:
+          canViewAI && aiSessionRef.current?.key === aiSessionKey
+            ? aiHistory
+            : [],
+        aiAlerts:
+          canViewAI && aiSessionRef.current?.key === aiSessionKey
+            ? aiAlerts
+            : [],
+        latestAIAnalysis:
+          canViewAI && aiSessionRef.current?.key === aiSessionKey
+            ? latestAIAnalysis
+            : null,
+        aiLoading:
+          canViewAI && aiSessionRef.current?.key === aiSessionKey
+            ? aiLoading
+            : false,
+        aiError:
+          canViewAI && aiSessionRef.current?.key === aiSessionKey
+            ? aiError
+            : '',
+        aiAnalyzing:
+          canAnalyze && aiSessionRef.current?.key === aiSessionKey
+            ? aiAnalyzing
+            : false,
+        aiAnalysisError:
+          canAnalyze && aiSessionRef.current?.key === aiSessionKey
+            ? aiAnalysisError
+            : '',
+        canAnalyze,
+        canViewAI,
+        refreshAIData,
+        runMLAnalysis,
       }}
     >
       {children}
     </Ctx.Provider>
   );
 }
-
