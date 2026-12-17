@@ -509,15 +509,27 @@ export function AppProvider({ children }) {
           'Backend returned a temporary mock prediction.',
           'warn'
         );
+      } else if (analysis.severity === 'Critical') {
+        toast(
+          'Critical water quality risk detected.',
+          'crit'
+        );
+      } else if (analysis.severity === 'Warning') {
+        toast(
+          'Water quality risk warning detected.',
+          'warn'
+        );
+      } else if (analysis.isAnomaly) {
+        toast(
+          'ML anomaly detected with Normal risk severity.',
+          'warn'
+        );
       } else {
         toast(
-          analysis.isAnomaly
-            ? 'Backend analysis detected an anomaly.'
-            : 'Backend analysis completed.',
-          analysis.isAnomaly ? 'warn' : 'ok'
+          'Analysis completed: Normal risk severity.',
+          'ok'
         );
       }
-
       await refreshAIData();
 
       if (!isCurrent()) {

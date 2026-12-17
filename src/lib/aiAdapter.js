@@ -47,8 +47,13 @@ export function adaptAIRecord(record) {
       .filter(Boolean);
   }
   
+  // Include both ML anomalies and elevated risk readings.
   export function adaptAIAlerts(records = []) {
-    return adaptAIHistory(records)
-      .filter((record) => record.isAnomaly === true);
+    return adaptAIHistory(records).filter(
+      (record) =>
+        record.isAnomaly === true ||
+        record.severity === 'Warning' ||
+        record.severity === 'Critical'
+    );
   }
   
