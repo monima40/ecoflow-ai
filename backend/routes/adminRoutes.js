@@ -72,7 +72,7 @@ router.post("/users", async (req, res) => {
       }
     });
   } catch (error) {
-    console.error("Create employee error:", error);
+    console.error("Create employee error:", error.message);
     res.status(500).json({
       message: "Unable to create employee."
     });
@@ -88,7 +88,7 @@ router.get("/users", async (req, res) => {
 
     res.json({ employees });
   } catch (error) {
-    console.error("Get employees error:", error);
+    console.error("Get employees error:", error.message);
     res.status(500).json({
       message: "Unable to retrieve employees."
     });
@@ -131,7 +131,7 @@ router.patch("/users/:id/status", async (req, res) => {
       }
     });
   } catch (error) {
-    console.error("Update employee error:", error);
+    console.error("Update employee error:", error.message);
     res.status(500).json({
       message: "Unable to update employee."
     });
@@ -199,7 +199,7 @@ router.patch("/users/:id", async (req, res) => {
       message: "Employee updated successfully."
     });
   } catch (error) {
-    console.error("Update employee error:", error);
+    console.error("Update employee error:", error.message);
     res.status(500).json({
       message: "Unable to update employee."
     });
@@ -225,7 +225,7 @@ router.delete("/users/:id", async (req, res) => {
       message: "Employee deleted successfully."
     });
   } catch (error) {
-    console.error("Delete employee error:", error);
+    console.error("Delete employee error:", error.message);
     res.status(500).json({
       message: "Unable to delete employee."
     });

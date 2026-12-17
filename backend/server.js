@@ -9,15 +9,26 @@ const app = express();
 const authRoutes = require("./routes/authRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const waterReadingRoutes = require("./routes/waterReadingRoutes");
+const aiRoutes = require("./routes/aiRoutes");
+
+// app.use(cors({
+//   origin: process.env.CLIENT_URL
+// }));
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  "http://localhost:5173",
+  "https://ecoflow-ai.vercel.app"
+].filter(Boolean);
 
 app.use(cors({
-  origin: process.env.CLIENT_URL
+  origin: allowedOrigins
 }));
 
 app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/readings", waterReadingRoutes);
+app.use("/api/ai", aiRoutes);
 
 app.get("/", (req, res) => {
   res.json({

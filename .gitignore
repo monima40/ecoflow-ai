@@ -6,3 +6,12 @@ node_modules/
 dist/
 *.log
 npm-debug.log*
+
+# Python virtual environment
+ml-service/venv/
+
+# Python cache files
+ml-service/__pycache__/
+ml-service/api/__pycache__/
+ml-service/model/__pycache__/
+*.pyc
