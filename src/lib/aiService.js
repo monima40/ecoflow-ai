@@ -33,6 +33,11 @@ export function normalizePrediction(data) {
 
   return {
     id: result._id ?? result.id ?? null,
+    readingId: result.readingId?._id ?? result.readingId ?? null,
+    ph: result.ph ?? null,
+    temperature: result.temperature ?? null,
+    turbidity: result.turbidity ?? null,
+    analyzedBy: result.analyzedBy ?? null,
     isAnomaly,
     anomalyScore,
     severity:
@@ -92,4 +97,92 @@ export async function analyzeReading(reading) {
         'AI analysis failed.',
     };
   }
+}
+
+// Shared function for retrieving saved AI records.
+async function fetchAIRecords(
+  endpoint,
+  collection,
+  page = 1,
+  limit = 20
+) {
+  try {
+    if (
+      !Number.isInteger(page) ||
+      !Number.isInteger(limit) ||
+      page < 1 ||
+      limit < 1
+    ) {
+      throw new Error('Invalid pagination values.');
+    }
+
+    const response = await API.get(endpoint, {
+      params: {
+        page,
+        limit: Math.min(limit, 100),
+      },
+      timeout: 15000,
+    });
+
+    const data = response.data;
+
+    if (
+      data?.success !== true ||
+      !Array.isArray(data[collection]) ||
+      !Number.isInteger(data.total) ||
+      data.total < 0 ||
+      !Number.isInteger(data.page) ||
+      data.page < 1 ||
+      !Number.isInteger(data.limit) ||
+      data.limit < 1 ||
+      data.limit > 100
+    ) {
+      throw new Error('Invalid AI records response.');
+    }
+
+    const records = data[collection].map((record) =>
+      normalizePrediction({
+        success: true,
+        analysis: record,
+      })
+    );
+
+    return {
+      ok: true,
+      records,
+      total: data.total,
+      page: data.page,
+      limit: data.limit,
+      totalPages: Math.ceil(data.total / data.limit),
+    };
+
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        'Unable to retrieve AI records.',
+    };
+  }
+}
+
+// Retrieve all saved AI analyses.
+export function fetchAIHistory(page = 1, limit = 20) {
+  return fetchAIRecords(
+    '/ai/history',
+    'analyses',
+    page,
+    limit
+  );
+}
+
+// Retrieve detected anomalies.
+export function fetchAIAlerts(page = 1, limit = 20) {
+  return fetchAIRecords(
+    '/ai/alerts',
+    'alerts',
+    page,
+    limit
+  );
 }
