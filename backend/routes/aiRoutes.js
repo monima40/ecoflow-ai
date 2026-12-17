@@ -230,7 +230,7 @@ router.post(
 );
 
 // GET /api/ai/alerts
-// Retrieve anomaly alerts for the logged-in user's factory.
+// Retrieve alert-worthy analyses for the logged-in user's factory.
 router.get(
   "/alerts",
   protect,
@@ -247,7 +247,10 @@ router.get(
 
       const filter = {
         factoryId: req.user.factoryId,
-        isAnomaly: true
+        $or: [
+          { isAnomaly: true },
+          { severity: { $in: ["Warning", "Critical"] } }
+        ]
       };
 
       const [alerts, total] = await Promise.all([

@@ -542,32 +542,88 @@ test("backend API integration with isolated test data", async (t) => {
       ]);
     });
 
-    await t.test("anomaly prediction produces a non-empty alert", async () => {
-      mlMode = "anomaly";
-      const before = await api("/api/ai/alerts?limit=100", {
-        token: tokens.operator
+    await t.test("alerts include anomalies and threshold severities without duplicates", async () => {
+      const baseAnalysis = {
+        factoryId: factories.primary._id,
+        readingId: null,
+        analyzedBy: users.operator._id,
+        ph: analyzeBody.ph,
+        temperature: analyzeBody.temperature,
+        turbidity: analyzeBody.turbidity,
+        source: "manual"
+      };
+
+      const normal = await AIAnalysis.create({
+        ...baseAnalysis,
+        isAnomaly: false,
+        anomalyScore: 0.2,
+        severity: "Normal",
+        parameters: [],
+        explanation: "Normal and not an anomaly."
       });
 
-      const response = await api("/api/ai/analyze", {
-        method: "POST",
-        token: tokens.operator,
-        body: analyzeBody
+      const warningThreshold = await AIAnalysis.create({
+        ...baseAnalysis,
+        isAnomaly: false,
+        anomalyScore: 0.3,
+        severity: "Warning",
+        parameters: ["pH"],
+        explanation: "Threshold warning, model normal."
       });
-      assert.equal(response.status, 201);
-      assert.equal(response.data.analysis.isAnomaly, true);
-      assert.equal(response.data.analysis.severity, "Critical");
-      assert.ok(response.data.analysis.parameters.includes("pH"));
+
+      const criticalThreshold = await AIAnalysis.create({
+        ...baseAnalysis,
+        isAnomaly: false,
+        anomalyScore: 0.4,
+        severity: "Critical",
+        parameters: ["temperature"],
+        explanation: "Threshold critical, model normal."
+      });
+
+      const anomalyOnly = await AIAnalysis.create({
+        ...baseAnalysis,
+        isAnomaly: true,
+        anomalyScore: -0.2,
+        severity: "Normal",
+        parameters: ["turbidity"],
+        explanation: "Model anomaly with normal severity."
+      });
+
+      const anomalyAndCritical = await AIAnalysis.create({
+        ...baseAnalysis,
+        isAnomaly: true,
+        anomalyScore: -0.8,
+        severity: "Critical",
+        parameters: ["pH", "turbidity"],
+        explanation: "Model anomaly and threshold critical."
+      });
 
       const alerts = await api("/api/ai/alerts?limit=100", {
         token: tokens.operator
       });
+
       assert.equal(alerts.status, 200);
-      assert.equal(alerts.data.total, before.data.total + 1);
-      assert.ok(
-        alerts.data.alerts.some(
-          (alert) => alert._id === response.data.analysis._id
-        )
+      assert.equal(alerts.data.success, true);
+
+      const ids = alerts.data.alerts.map((alert) => alert._id);
+      const uniqueIds = new Set(ids);
+
+      assert.equal(ids.length, uniqueIds.size);
+      assert.ok(!ids.includes(String(normal._id)));
+      assert.ok(ids.includes(String(warningThreshold._id)));
+      assert.ok(ids.includes(String(criticalThreshold._id)));
+      assert.ok(ids.includes(String(anomalyOnly._id)));
+      assert.ok(ids.includes(String(anomalyAndCritical._id)));
+      assert.equal(
+        ids.filter((id) => id === String(anomalyAndCritical._id)).length,
+        1
       );
+
+      const both = alerts.data.alerts.find(
+        (alert) => alert._id === String(anomalyAndCritical._id)
+      );
+      assert.equal(both.isAnomaly, true);
+      assert.equal(both.severity, "Critical");
     });
 
     await t.test("factory data is isolated in history and alerts", async () => {
