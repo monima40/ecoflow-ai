@@ -100,7 +100,7 @@ router.post("/", protect, authorize(...canCreateReading), async (req, res) => {
       reading
     });
   } catch (error) {
-    console.error("Create water reading error:", error);
+    console.error("Create water reading error:", error.message);
     return res.status(500).json({
       message: "Unable to save water reading."
     });
@@ -175,7 +175,7 @@ router.get("/", protect, authorize(...canViewReadings), async (req, res) => {
       readings
     });
   } catch (error) {
-    console.error("Get water readings error:", error);
+    console.error("Get water readings error:", error.message);
     return res.status(500).json({
       message: "Unable to retrieve water readings."
     });
