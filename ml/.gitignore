@@ -1,0 +1,10 @@
+
+__pycache__/
+*.pyc
+
+# Private database exports
+datasets/raw/*.csv
+datasets/processed/cleaned_readings.csv
+
+# Research dataset copy (keep local until attribution is documented)
+datasets/processed/research_water_quality.csv

@@ -1,0 +1,448 @@
+{
+  "generated_at": "2026-12-17T14:51:38.731901+00:00",
+  "input_files": [
+    "datasets/raw/mongo_readings.csv",
+    "datasets/simulated/gradual_deterioration.csv",
+    "datasets/simulated/normal.csv",
+    "datasets/simulated/sudden_pollution.csv",
+    "datasets/simulated/simulated_all.csv"
+  ],
+  "validation_rules": {
+    "ph_schema": "0 to 14",
+    "temperature_schema": "-10 to 100 degrees Celsius",
+    "turbidity_schema": "greater than or equal to 0",
+    "timestamp": "must parse as a date/time",
+    "duplicates": "checked with identifier columns when available, within each file and across combined files; raw/per-scenario files take priority",
+    "healthy_ranges": {
+      "ph": "6.5 to 8.5",
+      "temperature": "20 to 35 degrees Celsius",
+      "turbidity": "0 to 30 NTU",
+      "note": "Project-defined thresholds for labelling simulated data, not regulatory limits; never used to drop unusual readings"
+    },
+    "label_rule": "normal only when all three readings are inside healthy ranges"
+  },
+  "totals": {
+    "rows_in": 435,
+    "duplicate_rows_removed": 0,
+    "cross_file_duplicates_removed": 216,
+    "invalid_rows_removed": 0,
+    "rows_out": 219
+  },
+  "per_file": [
+    {
+      "file": "mongo_readings.csv",
+      "rows_in": 3,
+      "rows_out": 3,
+      "missing_values": {
+        "timestamp": 0,
+        "ph": 0,
+        "temperature": 0,
+        "turbidity": 0,
+        "scenario": 3,
+        "expected_status": 3
+      },
+      "duplicate_rows_removed": 0,
+      "invalid_values": {
+        "timestamp": {
+          "non_datetime": 0
+        },
+        "ph": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        },
+        "temperature": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        },
+        "turbidity": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        }
+      },
+      "invalid_rows_removed": 0,
+      "dtypes_before": {
+        "timestamp": "object",
+        "ph": "float64",
+        "temperature": "float64",
+        "turbidity": "float64",
+        "scenario": "string",
+        "expected_status": "string"
+      },
+      "dtypes_after": {
+        "timestamp": "object",
+        "ph": "float64",
+        "temperature": "float64",
+        "turbidity": "float64",
+        "scenario": "object",
+        "expected_status": "object"
+      },
+      "quality_checks": {
+        "allowed_values": {
+          "scenario": {
+            "invalid_count": 0,
+            "examples": []
+          },
+          "expected_status": {
+            "invalid_count": 0,
+            "examples": []
+          }
+        },
+        "label_consistency": {
+          "suspicious_count": 0,
+          "normal_label_on_unhealthy": 0,
+          "anomaly_label_on_healthy": 0,
+          "examples": []
+        },
+        "scenario_checks": {}
+      }
+    },
+    {
+      "file": "gradual_deterioration.csv",
+      "rows_in": 72,
+      "rows_out": 72,
+      "missing_values": {
+        "timestamp": 0,
+        "ph": 0,
+        "temperature": 0,
+        "turbidity": 0,
+        "scenario": 0,
+        "expected_status": 0
+      },
+      "duplicate_rows_removed": 0,
+      "invalid_values": {
+        "timestamp": {
+          "non_datetime": 0
+        },
+        "ph": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        },
+        "temperature": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        },
+        "turbidity": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        }
+      },
+      "invalid_rows_removed": 0,
+      "dtypes_before": {
+        "timestamp": "object",
+        "ph": "float64",
+        "temperature": "float64",
+        "turbidity": "float64",
+        "scenario": "string",
+        "expected_status": "string"
+      },
+      "dtypes_after": {
+        "timestamp": "object",
+        "ph": "float64",
+        "temperature": "float64",
+        "turbidity": "float64",
+        "scenario": "object",
+        "expected_status": "object"
+      },
+      "quality_checks": {
+        "allowed_values": {
+          "scenario": {
+            "invalid_count": 0,
+            "examples": []
+          },
+          "expected_status": {
+            "invalid_count": 0,
+            "examples": []
+          }
+        },
+        "label_consistency": {
+          "suspicious_count": 0,
+          "normal_label_on_unhealthy": 0,
+          "anomaly_label_on_healthy": 0,
+          "examples": []
+        },
+        "scenario_checks": {
+          "gradual_trend": {
+            "status": "ok",
+            "slopes_per_step": {
+              "ph": 0.028,
+              "temperature": 0.19,
+              "turbidity": 1.345
+            },
+            "correlations_with_time": {
+              "ph": 0.976,
+              "temperature": 0.984,
+              "turbidity": 0.994
+            },
+            "first_third_mean": {
+              "ph": 7.53,
+              "temperature": 29.23,
+              "turbidity": 26.68
+            },
+            "last_third_mean": {
+              "ph": 8.84,
+              "temperature": 38.37,
+              "turbidity": 91.44
+            }
+          },
+          "label_state": {
+            "scenario": "gradual_deterioration",
+            "first_anomaly_index": 14,
+            "normal_rows_after_first_anomaly": 0,
+            "examples": [],
+            "status": "ok"
+          }
+        }
+      }
+    },
+    {
+      "file": "normal.csv",
+      "rows_in": 72,
+      "rows_out": 72,
+      "missing_values": {
+        "timestamp": 0,
+        "ph": 0,
+        "temperature": 0,
+        "turbidity": 0,
+        "scenario": 0,
+        "expected_status": 0
+      },
+      "duplicate_rows_removed": 0,
+      "invalid_values": {
+        "timestamp": {
+          "non_datetime": 0
+        },
+        "ph": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        },
+        "temperature": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        },
+        "turbidity": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        }
+      },
+      "invalid_rows_removed": 0,
+      "dtypes_before": {
+        "timestamp": "object",
+        "ph": "float64",
+        "temperature": "float64",
+        "turbidity": "float64",
+        "scenario": "string",
+        "expected_status": "string"
+      },
+      "dtypes_after": {
+        "timestamp": "object",
+        "ph": "float64",
+        "temperature": "float64",
+        "turbidity": "float64",
+        "scenario": "object",
+        "expected_status": "object"
+      },
+      "quality_checks": {
+        "allowed_values": {
+          "scenario": {
+            "invalid_count": 0,
+            "examples": []
+          },
+          "expected_status": {
+            "invalid_count": 0,
+            "examples": []
+          }
+        },
+        "label_consistency": {
+          "suspicious_count": 0,
+          "normal_label_on_unhealthy": 0,
+          "anomaly_label_on_healthy": 0,
+          "examples": []
+        },
+        "scenario_checks": {}
+      }
+    },
+    {
+      "file": "sudden_pollution.csv",
+      "rows_in": 72,
+      "rows_out": 72,
+      "missing_values": {
+        "timestamp": 0,
+        "ph": 0,
+        "temperature": 0,
+        "turbidity": 0,
+        "scenario": 0,
+        "expected_status": 0
+      },
+      "duplicate_rows_removed": 0,
+      "invalid_values": {
+        "timestamp": {
+          "non_datetime": 0
+        },
+        "ph": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        },
+        "temperature": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        },
+        "turbidity": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        }
+      },
+      "invalid_rows_removed": 0,
+      "dtypes_before": {
+        "timestamp": "object",
+        "ph": "float64",
+        "temperature": "float64",
+        "turbidity": "float64",
+        "scenario": "string",
+        "expected_status": "string"
+      },
+      "dtypes_after": {
+        "timestamp": "object",
+        "ph": "float64",
+        "temperature": "float64",
+        "turbidity": "float64",
+        "scenario": "object",
+        "expected_status": "object"
+      },
+      "quality_checks": {
+        "allowed_values": {
+          "scenario": {
+            "invalid_count": 0,
+            "examples": []
+          },
+          "expected_status": {
+            "invalid_count": 0,
+            "examples": []
+          }
+        },
+        "label_consistency": {
+          "suspicious_count": 0,
+          "normal_label_on_unhealthy": 0,
+          "anomaly_label_on_healthy": 0,
+          "examples": []
+        },
+        "scenario_checks": {
+          "sudden_transition": {
+            "status": "ok",
+            "first_anomaly_index": 50,
+            "before_mean": {
+              "ph": 7.19,
+              "temperature": 26.97,
+              "turbidity": 11.93
+            },
+            "after_mean": {
+              "ph": 8.88,
+              "temperature": 38.92,
+              "turbidity": 198.36
+            },
+            "mean_jump": {
+              "ph": 1.69,
+              "temperature": 11.94,
+              "turbidity": 186.44
+            },
+            "normal_rows_after_first_anomaly": 0
+          },
+          "label_state": {
+            "scenario": "sudden_pollution",
+            "first_anomaly_index": 50,
+            "normal_rows_after_first_anomaly": 0,
+            "examples": [],
+            "status": "ok"
+          }
+        }
+      }
+    },
+    {
+      "file": "simulated_all.csv",
+      "rows_in": 216,
+      "rows_out": 216,
+      "missing_values": {
+        "timestamp": 0,
+        "ph": 0,
+        "temperature": 0,
+        "turbidity": 0,
+        "scenario": 0,
+        "expected_status": 0
+      },
+      "duplicate_rows_removed": 0,
+      "invalid_values": {
+        "timestamp": {
+          "non_datetime": 0
+        },
+        "ph": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        },
+        "temperature": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        },
+        "turbidity": {
+          "non_numeric": 0,
+          "out_of_range": 0
+        }
+      },
+      "invalid_rows_removed": 0,
+      "dtypes_before": {
+        "timestamp": "object",
+        "ph": "float64",
+        "temperature": "float64",
+        "turbidity": "float64",
+        "scenario": "string",
+        "expected_status": "string"
+      },
+      "dtypes_after": {
+        "timestamp": "object",
+        "ph": "float64",
+        "temperature": "float64",
+        "turbidity": "float64",
+        "scenario": "object",
+        "expected_status": "object"
+      },
+      "quality_checks": {
+        "allowed_values": {
+          "scenario": {
+            "invalid_count": 0,
+            "examples": []
+          },
+          "expected_status": {
+            "invalid_count": 0,
+            "examples": []
+          }
+        },
+        "label_consistency": {
+          "suspicious_count": 0,
+          "normal_label_on_unhealthy": 0,
+          "anomaly_label_on_healthy": 0,
+          "examples": []
+        },
+        "scenario_checks": {}
+      }
+    }
+  ],
+  "isolation_forest": {
+    "features": [
+      "ph",
+      "temperature",
+      "turbidity"
+    ],
+    "target": "expected_status",
+    "exclude_status": "unknown",
+    "train_rows": 48,
+    "test_rows": 168,
+    "test_normal_holdout_rows": 24,
+    "test_gradual_rows": 72,
+    "test_sudden_rows": 72,
+    "files": {
+      "train_features": "datasets/processed/isolation_forest/train_features.csv",
+      "train_target": "datasets/processed/isolation_forest/train_expected_status.csv",
+      "test_features": "datasets/processed/isolation_forest/test_features.csv",
+      "test_target": "datasets/processed/isolation_forest/test_expected_status.csv",
+      "test_metadata": "datasets/processed/isolation_forest/test_metadata.csv"
+    }
+  }
+}
