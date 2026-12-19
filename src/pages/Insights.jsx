@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import {
@@ -141,6 +141,7 @@ function BackendAISection() {
 
   const [query] = useSearchParams();
   const [selectedId, setSelectedId] = useState(query.get('ai'));
+  useEffect(() => setSelectedId(query.get('ai')), [query]);
   const [riskFilter, setRiskFilter] = useState('All');
 
   if (!canViewAI) {

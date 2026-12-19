@@ -103,7 +103,7 @@ function chronological(a, b) {
 
 export function AppProvider({ children }) {
   const { session, user } = useAuth();
-  const key = JSON.stringify([session?.issuedAt, user?.id, user?.factoryId, user?.role]);
+  const key = JSON.stringify([session?.token, session?.issuedAt, user?.id, user?.factoryId, user?.role]);
   return <SessionStore key={key}>{children}</SessionStore>;
 }
 
@@ -139,7 +139,7 @@ function SessionStore({ children }) {
     () => DEFAULT_SETTINGS
   );
 
-  const [role, setRole] = usePersist('role', () => O);
+  const [role, setRole] = useState(authUser?.role || O);
   const [toasts, setToasts] = useState([]);
 
   const toast = useCallback((msg, type = 'ok') => {
@@ -418,8 +418,10 @@ function SessionStore({ children }) {
       setReadings(savedReadings);
       const reading = readingId
         ? savedReadings.find((item) => item.id === readingId)
-        : savedReadings.find(item => item.id === savedId.current) ?? savedReadings.at(-1);
-      if (reading && reading.id !== savedReadings.at(-1)?.id && !readingId) {
+        : savedId.current
+          ? savedReadings.find(item => item.id === savedId.current)
+          : savedReadings.at(-1);
+      if (!readingId) {
         savedId.current = null;
       }
 

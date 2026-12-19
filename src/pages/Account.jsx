@@ -123,7 +123,7 @@ export default function Account() {
                 Factory
               </dt>
               <dd className="text-right font-medium text-slate-700">
-                {settings.factory.name}
+                {user.factoryName || 'Assigned factory'}
               </dd>
             </div>
             <div className="flex items-start justify-between gap-4 py-3">

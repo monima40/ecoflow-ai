@@ -210,7 +210,7 @@ const scoreColor =
   <div className="grid lg:grid-cols-3 gap-6">
    <Card className="min-w-0 p-4 sm:p-6 lg:col-span-2"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-navy-900">Water quality trends</h2><p className="mt-1 text-xs text-slate-500">Compare recent pH, temperature and turbidity readings.</p></div>
     <select className="!w-auto" value={range} onChange={e=>setRange(+e.target.value)}><option value={24}>Last 24 hours</option><option value={168}>Last 7 days</option><option value={720}>Last 30 days</option></select></div>
-    <TrendChart data={readings.slice(-range)}/></Card>
+    <TrendChart data={readings.filter(r => r.t >= Date.now() - range * 3600000)}/></Card>
    <div className={'rounded-2xl p-5 text-white shadow-sm sm:p-6 '+(crit?'bg-gradient-to-br from-red-800 to-red-950':'bg-gradient-to-br from-navy-800 to-navy-900')}>
     <div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-emerald-300"><Sparkles size={18}/></span><div><h2 className="font-semibold text-white">AI monitoring insights</h2><p className="mt-0.5 text-[11px] text-slate-300">Backend risk and ML analysis</p></div></div>
     {ai?<><p className="mt-4 text-sm leading-6 text-slate-200">{ai.explanation}</p>
