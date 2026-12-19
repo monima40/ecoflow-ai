@@ -5,6 +5,8 @@ import { useAuth } from '../auth/AuthContext';
 import { KEYS, PARAMS, statusOf, worst, fmt } from '../lib/engine';
 import { Card, Badge, Btn, Tip, Skeleton, useReady, Empty } from '../components/ui';
 import TrendChart from '../components/TrendChart';
+import TrendIndicator from '../components/TrendIndicator';
+
 
 const ICON = { ph: Droplets, temp: Thermometer, turb: Waves };
 
@@ -302,6 +304,11 @@ export default function Monitoring() {
                   </p>
                   <p className="mb-2 text-xs text-slate-400">Updated {fmt(last.t)}</p>
                   <TrendChart data={readings.slice(-24)} keys={[k]} height={120} legend={false} />
+                  <TrendIndicator
+                          readings={readings}
+                          parameter={k}
+                          unit={PARAMS[k].unit}
+                        />
                 </Card>
               );
             })}
