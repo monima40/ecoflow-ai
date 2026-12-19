@@ -393,6 +393,7 @@ export default function Login() {
                 )}
               </button>
             </form>
+            <a className="text-teal-700" href="/forgot-password">Forgot password?</a>
 
             <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[11px] leading-5 text-slate-400">
               <ShieldCheck size={13} className="shrink-0" />

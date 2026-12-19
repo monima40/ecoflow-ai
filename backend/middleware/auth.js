@@ -18,7 +18,7 @@ const protect = async (req, res, next) => {
 
     const user = await User.findById(decoded.id);
 
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || (decoded.version ?? 0) !== user.sessionVersion) {
       return res.status(401).json({
         message: "Account not found or inactive."
       });

@@ -48,7 +48,7 @@ router.post("/login", async (req, res) => {
     const factory = await Factory.findOne({ _id: user.factoryId, isActive: { $ne: false } });
     if (!factory) return res.status(401).json({ message: "Factory unavailable." });
     const token = jwt.sign(
-      { id: user._id },
+      { id: user._id, version: user.sessionVersion },
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
@@ -87,4 +87,5 @@ router.get("/me", protect, (req, res) => {
   });
 });
 
+router.use(require('./passwordReset'));
 module.exports = router;

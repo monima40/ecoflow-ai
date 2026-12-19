@@ -40,6 +40,9 @@ const userSchema = new mongoose.Schema(
       required: true
     },
 
+    sessionVersion: { type: Number, default: 0 },
+    resetDigest: { type: String, select: false },
+    resetExpires: { type: Date, select: false },
     isActive: {
       type: Boolean,
       default: true

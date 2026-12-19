@@ -180,6 +180,11 @@ router.patch("/users/:id", async (req, res) => {
     }
 
     employee.name = name.trim();
+    if (employee.email !== normalizedEmail || password) {
+      employee.resetDigest = undefined;
+      employee.resetExpires = undefined;
+      employee.$inc('sessionVersion', 1);
+    }
     employee.email = normalizedEmail;
     employee.role = role;
 
