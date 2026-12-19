@@ -1,33 +1,198 @@
-# EcoFlow AI
+# 🌊 EcoFlow AI – Smarter Monitoring, Cleaner Water
 
-EcoFlow AI is a BRAC Hackathon prototype for textile and garment effluent
-treatment teams in Bangladesh. A pH excursion or turbidity change can be missed
-when readings are reviewed separately. The dashboard combines factory-specific
-monitoring, explanations and a reviewable history for operators and supervisors.
-It does not control treatment equipment or certify discharge safety.
+**AI-Powered Industrial Wastewater Monitoring for Textile and Garment Factories in Bangladesh**
 
-## Architecture and responsibilities
+<p align="center">
+  <strong>Making Industrial Wastewater Monitoring Smarter with AI</strong>
+</p>
 
-React and Vite call Express through Axios. Express checks the JWT and current
-user, scopes queries to the assigned factory in MongoDB Atlas, verifies the
-linked reading and sends three numbers to FastAPI. The saved StandardScaler
-and Isolation Forest classify the reading. A separate risk engine checks
-demonstration thresholds. Express persists the analysis and serves history
-and alerts. Browser clients never need database or signing credentials.
+## 🌍 Live Demo
 
-| Team | Contribution |
+🚀 **Live Website:** [Visit EcoFlow AI](https://ecoflow-ai.vercel.app/)
+
+> The Vercel website and its JavaScript and CSS assets were reachable during the documentation review. The complete application was verified locally with MongoDB Atlas. Cloud hosting and connectivity for Express and FastAPI remain unverified.
+
+[How it works](#architecture) · [Evaluation](#model-and-evaluation) · [Local setup](#local-setup) · [API](#api-reference) · [Team](#team-contributions)
+
+## About the Project
+
+EcoFlow AI is a BRAC Hackathon project for the people who operate effluent treatment plants (ETPs) in Bangladesh. It brings pH, temperature and turbidity readings together so a team can spot a change, understand why it matters and review the same evidence across shifts.
+
+## Problem Statement
+
+Wastewater treatment conditions can change between manual checks. A single value can cross an operating limit even when the combination of readings looks familiar. Conversely, an unusual combination can be worth investigating while individual measurements remain within range. Operators need to see both signals without confusing either one with proof of safe discharge.
+
+## Our Solution
+
+EcoFlow AI pairs an Isolation Forest with a custom threshold-based risk engine. The dashboard shows the model's classification alongside the combined risk severity, affected parameters and explanation.
+
+**Why two signals matter:** In a verified local test, a reading of pH 3.0, temperature 28 °C and turbidity 10 NTU received an inlier score of +0.0814. The pH threshold still triggered a **Critical** alert. An operator reviewing the alerts list could see the reading and the reason for escalation.
+
+## Key Features
+
+| Workflow | What the prototype does today |
 | --- | --- |
-| Member 1 | Isolation Forest, risk engine, FastAPI and independent evaluation |
-| Member 2 | Express API, authorization, Atlas, integration, QA and publication |
-| Member 3 | Synthetic scenarios, dataset validation and research documentation |
-| Member 4 | Dashboard, authenticated AI views and observed trends |
+| Sign in | An authenticated dashboard displays the assigned factory. Role checks govern reading entry, analysis and administration. |
+| Monitor water quality | Record manual or simulated readings and review charts. Recent trends show the change per minute between the two latest distinct observation times for each parameter. |
+| Analyze a reading | Run the saved Isolation Forest on a linked reading. Inspect the signed raw score, classification, risk severity, parameters and explanation. |
+| Review history and alerts | Retrieve saved analyses from MongoDB Atlas. Alerts include ML outliers **or** readings with Warning or Critical severity. |
+| Report | Review factory-specific summaries, filter by date and export CSV reports. The dashboard uses up to 500 recent readings, 100 analyses and 100 alerts. |
+| Manage access | Provision factories and dedicated administrators, manage employees and recover passwords through a time-limited reset link. |
+| Explore subscriptions | Compare plans, confirm a simulated checkout and view the current plan, dates and recent demo receipts. |
 
-## Local setup
+The separate Insights demonstration uses local rules. Its acknowledgments and resolutions do not update the saved backend alerts. EcoFlow AI does not control treatment equipment or certify discharge safety.
 
-Use Node.js 24, npm and Python 3.12. From a **disposable clean checkout**
-install dependencies once. Historical generated files are tracked in this
-repository. Keep dependency and build output changes out of source commits.
-Use an external environment directory with enough space.
+## Target Users
+
+- **ETP operators** record readings and investigate alerts.
+- **Supervisors and environmental officers** review changes across shifts and follow up on unusual readings.
+- **Factory managers** review monitoring reports and AI results.
+- **System administrators** manage factory profiles, accounts and demonstration subscriptions.
+
+## Target Market
+
+Our initial market is textile and garment factories in Bangladesh that operate ETPs, including dyeing and finishing facilities. Other wastewater-producing sectors are a potential future market, subject to local validation and sector-specific requirements.
+
+## Business Model
+
+The prototype demonstrates a subscription service priced in Bangladeshi taka. These are proposed hackathon prices and product packages.
+
+| Plan | Monthly price | Proposed package |
+| --- | ---: | --- |
+| Starter | BDT 2,999 | Single-factory monitoring, AI anomaly detection and basic reporting |
+| Professional | BDT 7,999 | Up to five factories, AI alerts and advanced reporting |
+| Enterprise | BDT 14,999 | Multi-factory management and enterprise-oriented features |
+
+Only the assigned factory's System Administrator can confirm a plan. The server validates the plan and sets its price. A confirmation starts a one-month demonstration period and records a simulated receipt.
+
+**Checkout is simulated.** No financial credentials are collected, no real transactions or automatic renewals occur, and plan limits are not enforced. Expiry does not remove demo access.
+
+### Revenue Streams
+
+Proposed revenue streams include monthly or yearly subscriptions, premium analytics for deeper operational review, and future sensor integration and support services. Annual billing and physical sensor integration are future work.
+
+## SDG Alignment
+
+| Sustainable Development Goal | How EcoFlow AI could contribute |
+| --- | --- |
+| **SDG 6 — Clean Water and Sanitation** | Support **Target 6.3** on improving water quality and reducing pollution by helping operators identify readings that need investigation. |
+| **SDG 9 — Industry, Innovation and Infrastructure** | Give ETP teams a shared digital record and a way to review model and threshold signals together. |
+| **SDG 12 — Responsible Consumption and Production** | Help production teams examine recurring wastewater issues and document follow-up priorities. |
+
+### Potential Impact Indicators
+
+A future factory pilot could compare these indicators against a baseline. The project has not measured environmental impact.
+
+| Indicator | Proposed measurement |
+| --- | --- |
+| Wastewater anomaly detection time | Time from the first independently identified abnormal reading to an alert |
+| Operator response time | Time from an alert to the first documented operator action |
+| Monitoring coverage | Share of scheduled checks with complete readings |
+| Number of investigated anomalies | Distinct alerts with a documented investigation during the reporting period |
+
+## Architecture
+
+The diagram shows the locally verified application flow. The browser calls Express. Only the backend accesses the database and calls FastAPI.
+
+```mermaid
+flowchart TD
+    UI["React + Vite dashboard"] -->|Login or authenticated request| API["Node.js + Express"]
+    API -->|Check identity, role and factory| Auth["Authentication and factory scope"]
+    Auth <-->|Account and factory lookup| DB[("MongoDB Atlas")]
+    Auth -->|Authorized analysis| Check["Verify linked reading and source"]
+    Check <-->|Factory-scoped reading| DB
+    Check -->|pH, temperature, turbidity| ML["Python FastAPI · POST /predict"]
+    ML --> Scale["Saved StandardScaler"]
+    Scale --> IF["Isolation Forest"]
+    ML -->|Original measurements| Risk["Custom risk engine"]
+    IF -->|Classification and raw score| Risk
+    Risk -->|Score, severity, parameters and explanation| Result["Express analysis handler"]
+    Result -->|Save linked analysis| DB
+    Result -->|Analysis response| UI
+    Auth -->|Authorized history, alerts and reports| Read["Express factory-scoped queries"]
+    Read <-->|Readings and analyses| DB
+    Read -->|History, alerts and monitoring data| UI
+```
+
+### Factory isolation and permissions
+
+Each account has one assigned factory. Express verifies the JWT, active user, active factory and permitted role. It derives the data scope from the authenticated account. Users cannot select an arbitrary factory ID.
+
+A System Administrator can provision a factory with a dedicated administrator, edit their own factory profile and manage the profiles and active status of factories they created. Provisioning does not grant access to another factory's readings or billing. Use User Management while signed in to the appropriate factory to assign employees.
+
+| Role | View readings, history and alerts | Record and analyze | Manage users, factories and plans |
+| --- | :---: | :---: | :---: |
+| ETP Operator | Yes | Yes | No |
+| ETP Supervisor | Yes | Yes | No |
+| Factory Manager | Yes | No | No |
+| System Administrator | Yes | Yes | Yes, within authorized scope |
+
+### Technology Stack
+
+| Layer | Technologies |
+| --- | --- |
+| Dashboard | React, Vite, JavaScript, Axios, Recharts, Tailwind CSS and Lucide React |
+| API and authentication | Node.js, Express, JWT and bcrypt |
+| Storage | MongoDB Atlas and Mongoose |
+| ML service | Python, FastAPI, Uvicorn, scikit-learn, pandas, NumPy and Joblib |
+
+## Model and Evaluation
+
+Isolation Forest can learn from normal examples when labeled incidents are scarce. The saved `ml/model_improved.pkl` bundle contains the estimator and its fitted StandardScaler. Inference transforms features in the exact order `ph`, `temperature`, `turbidity`. The estimator uses 200 trees, contamination 0.01 and random state 42.
+
+Positive decision scores indicate inliers, negative scores indicate outliers and zero is the decision boundary. A score is **not a confidence percentage**. The risk engine separately checks the original measurements against demonstration thresholds.
+
+### Dataset methodology
+
+| Stage | Readings |
+| --- | ---: |
+| Total inputs | 435 |
+| Combined-file duplicates removed | 216 |
+| Invalid records removed | 0 |
+| Cleaned records | 219 |
+| Unlabeled MongoDB readings excluded from the split | 3 |
+| Labeled synthetic readings | 216 |
+| Normal training readings | 48 |
+| Original validation readings | 168 (88 normal, 80 anomaly) |
+
+The first 48 of 72 normal readings formed the training set. The remaining 24 normal readings joined 72 gradual-deterioration and 72 sudden-pollution readings for validation. Labels and scenario metadata stayed outside the feature matrix.
+
+### Results
+
+| Metric | Original validation | Independent synthetic | Supplementary filtered |
+|---|---:|---:|---:|
+| Samples | 168 | 600 | 590 |
+| Accuracy | 98.81% | 79.17% | 80.34% |
+| Precision | 97.56% | 96.12% | 96.11% |
+| Recall | 100% | 68.32% | 69.97% |
+| F1-score | 98.77% | 79.87% | 80.98% |
+| False-positive rate | 2.27% | 4.22% | 4.22% |
+| Confusion matrix | `[[86, 2], [0, 80]]` | `[[227, 10], [115, 248]]` | `[[227, 10], [106, 247]]` |
+
+Matrix rows are actual classes and columns are predicted classes, both ordered normal then anomaly. Anomaly is the positive class.
+
+1. **Original validation** informed model selection. False positives fell from 18 for the baseline to 2 for the selected model. Training and validation share a synthetic generation method.
+2. **Independent synthetic testing** used a separate set generated with seed `731904`, with 100 readings in each of six scenarios. It contained 237 normal and 363 anomaly labels. The model missed 115 labeled anomalies, including all 50 anomalous borderline cases.
+3. **Supplementary filtering** reuses the same prediction CSV. Applying the backend ranges of pH 0–14, temperature −10–100 °C and nonnegative turbidity excludes ten negative turbidity readings. They accounted for nine false negatives and one true positive. The 590-row result is a subset analysis of the same experiment.
+
+### What the evidence supports
+
+- Labels follow synthetic thresholds. In the multiple-parameter scenario, 25 readings violated one range, 46 violated two and 29 violated three.
+- The metrics evaluate the model's classifications. Combined ML and threshold-engine performance has not been comprehensively evaluated.
+- Only three water-quality features are analyzed. The small training set and synthetic tests cannot establish real-world industrial performance or regulatory compliance.
+- The team investigated **1,495 historical Bangladesh river water-quality records** separately. Their original provenance was not fully verified. They were excluded from model training, validation and independent testing.
+
+[ML methodology](ml/README.md) · [Dataset quality summary](ml/datasets/processed/quality_summary.json) · [Model selection](ml/model_improvement_report.md) · [Evaluation report](ml/independent_evaluation_report.md) · [Metrics CSV](ml/independent_evaluation_metrics.csv) · [Prediction rows](ml/datasets/independent_test/predictions.csv)
+
+## Local Setup
+
+### Prerequisites
+
+Use Node.js 24 with npm, Python 3.12, PowerShell and a MongoDB Atlas database with network access configured. Factory provisioning requires transaction support. Start with an authorized administrator account and a trusted copy of the model files.
+
+### Install dependencies
+
+Run from the repository root in a **disposable clean checkout**. The repository historically tracks generated files. Keep dependency changes and build output out of source commits. The Python environment below lives outside the checkout.
 
 ```powershell
 npm.cmd ci
@@ -37,19 +202,32 @@ py -3.12 -m venv ..\ecoflow-venv
 ..\ecoflow-venv\Scripts\python.exe -m pip check
 ```
 
-Use a trusted model checkout and compatible scikit-learn environment.
-MongoDB must support transactions for factory provisioning. Configure Atlas
-network access and set MONGODB_URI and JWT_SECRET privately in backend/.env.
-Use a strong random signing secret. Never put them in Vite variables or Git.
-Use an authorized existing administrator. ADMIN_EMAIL, ADMIN_NAME and
-ADMIN_PASSWORD are used only by the separate administrator bootstrap script.
-Do not seed a shared database automatically.
+Use a scikit-learn version compatible with the saved model. Load only trusted Joblib artifacts.
 
-Open three PowerShell terminals at the repository root.
+### Environment configuration
+
+Store private backend settings in `backend/.env`. Keep secrets out of Git and out of all `VITE_` variables, which are visible to browsers.
+
+| Variables | Purpose |
+| --- | --- |
+| `MONGODB_URI`, `JWT_SECRET` | Required Atlas connection and strong random JWT signing secret |
+| `HOST`, `PORT`, `CLIENT_URL` | Express listener and allowed browser origin |
+| `ML_SERVICE_URL`, `ML_SERVICE_TIMEOUT_MS` | FastAPI address and request timeout |
+| `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | Separate administrator bootstrap script only. Do not seed a shared database automatically. |
+| `RESET_APP_URL`, `RESET_EMAIL_FROM`, `RESEND_API_KEY` | Trusted HTTPS frontend origin, verified sender and private Resend API key for password recovery |
+| `VITE_API_URL` | Public Express origin for the frontend. Axios appends `/api`. |
+
+### Start the application
+
+Open three PowerShell terminals at the repository root. Leave each service running.
+
+**Terminal 1 · FastAPI**
 
 ```powershell
 ..\ecoflow-venv\Scripts\python.exe -m uvicorn api.main:app --app-dir ml-service --host 127.0.0.1 --port 8001
 ```
+
+**Terminal 2 · Express**
 
 ```powershell
 $env:HOST="127.0.0.1"
@@ -60,107 +238,112 @@ $env:ML_SERVICE_TIMEOUT_MS="10000"
 npm.cmd start --prefix backend
 ```
 
+**Terminal 3 · React and Vite**
+
 ```powershell
 $env:VITE_API_URL="http://127.0.0.1:5055"
 npm.cmd run dev -- --host localhost --port 5173 --strictPort
 ```
 
-Use http://localhost:5173 in the browser. Axios appends /api. Both service
-roots respond to GET /. FastAPI exposes POST /predict and /docs.
-Run npm.cmd test --prefix backend only against a designated test database.
-The regression suite creates and cleans test fixtures and substitutes ML
-responses. Verify the real prediction path separately. Build with
-`npm.cmd run build -- --outDir ../ecoflow-build` in a fresh output directory.
+| Local service | URL |
+| --- | --- |
+| Dashboard | http://localhost:5173 |
+| Express health | http://127.0.0.1:5055/ |
+| FastAPI health | http://127.0.0.1:8001/ |
+| Interactive ML API documentation | http://127.0.0.1:8001/docs |
 
-## Factory access and workflow
+### Password recovery
 
-Each account has one factoryId. System Administrators provision a separate
-factory and dedicated administrator together under Factories. They may edit
-their own profile and manage the factories they created, including disabling
-those other factories. Creation grants no access to their readings or billing.
-Use User Management when signed into the appropriate factory to assign new
-employees. Existing factories, including GreenTex, need no reseeding.
+Choose **Forgot password?** on the login page. The request returns a generic response. When the provider is configured, the email link opens the Reset Password form. The 256-bit token expires after 15 minutes, works once and is stored only as a SHA-256 digest. Reset requires at least 12 characters and at most 72 bytes. The server hashes the new password with bcrypt and invalidates previous sessions.
 
-- POST /api/auth/login issues a JWT. GET /api/auth/me returns the account.
-- Operators, supervisors and administrators can create readings and analyze
-  them. Factory Managers can view readings, history and alerts.
-- GET and POST /api/readings list and record measurements. Monitoring shows
-  change per minute between the latest two distinct observation times.
-  These observed trends do not forecast future conditions.
-- POST /api/ai/analyze accepts ph, temperature, turbidity, readingId and source.
-  The response includes isAnomaly, anomalyScore, severity, parameters and
-  explanation under analysis. A positive score can coexist with Critical risk.
-- GET /api/ai/history returns analyses. GET /api/ai/alerts returns ML anomalies
-  plus Warning or Critical assessments. The dashboard shows up to 100 recent
-  records of each kind and up to 500 readings. Local demo alert actions in
-  Insights are separate from saved backend analyses.
+Without the provider settings, no external email is sent. The automated checks used an isolated test mailer. Verify sender setup, link routing and delivery before rollout. Request throttling currently runs in process.
 
-## Subscription demonstration
+### Regression tests and production build
 
-| Proposed plan | BDT per month | Proposed scope |
-| --- | ---: | --- |
-| Starter | 2,999 | Single factory, AI detection and basic reports |
-| Professional | 7,999 | Up to five factories, alerts and advanced reports |
-| Enterprise | 14,999 | Multi-factory management and enterprise features |
+Run the backend tests **only with a designated test database**. They create and clean up fixtures and substitute ML responses. The separate full-stack smoke test used the actual model.
 
-GET /api/subscriptions lists plans and recent receipts for the current factory.
-Only its System Administrator can confirm a plan through POST /api/subscriptions.
-The server sets prices and records a simulated receipt for one calendar month.
-No payment credentials, actual charges, automatic renewals or enforced plan
-limits are involved. Expiration does not remove demo access.
+```powershell
+npm.cmd test --prefix backend
+```
 
-## Password recovery
+Set the public API origin for the target environment before building. This example targets the local backend. Choose a fresh external output directory.
 
-Set RESET_APP_URL to the trusted HTTPS frontend origin, RESET_EMAIL_FROM to
-a verified sender and RESEND_API_KEY privately on the server for email delivery.
-Without these settings no email is sent. The login page links to /forgot-password.
-POST /api/auth/forgot-password responds generically. A 256-bit single-use token
-travels in the email link fragment and only its SHA-256 digest is stored.
-POST /api/auth/reset-password checks the 15-minute lifetime, requires at least
-12 characters and at most 72 bytes, hashes with bcrypt and invalidates older JWTs.
-Request throttling is in-process. Use shared limits, monitored delivery and a
-verified provider before deployment. Automated checks use an injected test
-mailer only. Production delivery has not been verified.
+```powershell
+$env:VITE_API_URL="http://127.0.0.1:5055"
+npm.cmd run build -- --outDir ../ecoflow-build
+```
 
-## Dataset and evaluation
+## API Reference
 
-Of 435 inputs, 216 cross-file duplicates and zero invalid readings were
-removed. The 219 clean rows include three unlabeled MongoDB records excluded
-from the split. Of 216 labeled synthetic rows, 48 normal observations trained
-the scaler and estimator. The 168-reading validation set (88 normal, 80 anomaly)
-helped select the model. Baseline false positives fell from 18 to 2 there.
-Isolation Forest supports training on normal examples with few labeled
-incidents. The saved model uses 200 estimators, contamination 0.01 and random
-state 42, with feature order ph, temperature, turbidity.
+Express routes below use the `/api` prefix. Protected requests use a Bearer JWT. The browser sends analysis requests through Express.
 
-| Set | Accuracy | Precision | Recall | F1 | FPR | Matrix (TN FP / FN TP) |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Model-selection validation, 168 | 98.81% | 97.56% | 100% | 98.77% | 2.27% | 86 2 / 0 80 |
-| Independent synthetic, 600 (237 normal, 363 anomaly) | 79.17% | 96.12% | 68.32% | 79.87% | 4.22% | 227 10 / 115 248 |
-| Supplementary filtered, 590 | 80.34% | 96.11% | 69.97% | 80.98% | 4.22% | 227 10 / 106 247 |
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/api/auth/login` | Sign in |
+| GET | `/api/auth/me` | Current user, role and factory |
+| POST | `/api/auth/forgot-password`, `/api/auth/reset-password` | Request recovery and confirm a new password |
+| GET, POST | `/api/readings` | List or record factory measurements |
+| POST | `/api/ai/analyze` | Analyze and save a reading, returning HTTP 201 on creation |
+| GET | `/api/ai/history`, `/api/ai/alerts` | Retrieve `analyses` or `alerts` with `page` and `limit` up to 100 per page |
+| GET, POST | `/api/admin/users` | List or provision employees |
+| PATCH, DELETE | `/api/admin/users/:id` | Update or remove an employee |
+| PATCH | `/api/admin/users/:id/status` | Activate or deactivate an employee |
+| GET, POST | `/api/admin/factories` | List managed factories or provision one with its administrator |
+| PATCH | `/api/admin/factories/:id` | Update an authorized factory profile or status |
+| GET, POST | `/api/subscriptions` | View plans and recent receipts or confirm a simulated subscription |
 
-The supplementary calculation uses the committed predictions filtered to
-the backend numeric ranges (pH 0-14, temperature -10-100, turbidity at least
-zero). Ten negative turbidity readings were excluded. This is a subset of
-the same experiment, not another independent test. The original results remain
-unchanged. See the [ML guide](ml/README.md), [metrics](ml/independent_evaluation_metrics.csv)
-and [evaluation report](ml/independent_evaluation_report.md).
+For linked analysis, Express verifies `readingId`, `source` and the submitted measurements against the saved factory reading. It forwards `ph`, `temperature` and `turbidity` to FastAPI at `POST /predict`. The saved `analysis` includes `isAnomaly`, `anomalyScore`, `severity`, `parameters` and `explanation`.
 
-Training and original validation share a synthetic methodology. The model
-missed all 50 anomaly-labeled borderline readings. Twenty-five multiple-parameter
-scenario rows violate only one range. The combined ML and risk engine has not
-been comprehensively evaluated. Thresholds are illustrative, not certified
-regulatory standards. The separate 1,495 historical Bangladesh river readings
-have incompletely verified provenance and did not train or validate these models.
-Synthetic evaluation cannot establish real-world industrial performance.
+## Verified Testing Results
 
-## Scope and next steps
+The team verified the following locally for application commit [`73ee3d4`](https://github.com/monima40/ecoflow-ai/commit/73ee3d4045bf149c5eeecc9906c377f754bb32c4).
 
-Monitoring can support water-quality review (SDG 6), industrial monitoring
-infrastructure (SDG 9) and responsible production practices (SDG 12). No
-measured environmental impact is claimed. Future work includes physical
-sensors, automatic polling, field validation beyond the three features,
-audited alert workflows and full pagination.
+| Check | Result |
+| --- | --- |
+| Backend regression suite | 13/13 passed |
+| Frontend production build | Passed with a bundle-size warning |
+| Chrome full-stack smoke test | Passed login, protected views, analysis, observed trends and history refresh |
+| MongoDB Atlas | Verified linked records, three history entries and exactly two alerts |
+| Factory isolation and management | Verified provisioning, permissions, status changes, account switching and delayed-response isolation |
+| Simulated subscriptions | Verified plan authorization, server pricing, checkout and receipt isolation |
+| Password recovery | Verified expiry, single use and session invalidation with an isolated test email transport |
 
-ChatGPT, Codex and OpenCode assisted implementation, QA and documentation.
-The team remains responsible for project decisions and verification.
+All three live prediction scenarios passed through the frontend, Express and FastAPI.
+
+| pH | Temperature (°C) | Turbidity (NTU) | ML classification | Raw score | Risk | Alert |
+| ---: | ---: | ---: | --- | ---: | --- | --- |
+| 7.2 | 28 | 10 | Inlier | +0.2069 | Normal | No |
+| 3.0 | 28 | 10 | Inlier | +0.0814 | Critical | Yes |
+| 7.0 | 90 | 500 | Outlier | −0.0028 | Critical | Yes |
+
+These local checks do not verify external email delivery, real payments or production hosting.
+
+## Team Contributions
+
+| Team member | Responsibilities |
+| --- | --- |
+| Member 1 | ML, FastAPI, custom risk engine and evaluation |
+| Member 2 | Backend, database, authentication, integration, multi-factory management, subscription demonstration, password recovery, testing and final GitHub publication |
+| Member 3 | Dataset development, validation, research, business research, SDG alignment and presentation preparation |
+| Member 4 | Frontend AI dashboard, history, alerts and dynamic water-quality monitoring |
+
+**AI-tool acknowledgments** — ChatGPT, Codex and OpenCode assisted implementation, QA and documentation. The team remains responsible for project decisions and verification.
+
+## Future Development
+
+- Connect physical sensors and introduce automatic polling. Current monitoring relies on saved observations and refreshes.
+- Validate the system with independently labeled field measurements across sites and seasons. Evaluate the combined model and risk engine.
+- Add audited alert follow-up, automated notifications and full history pagination.
+- Verify production hosting and email delivery, introduce shared rate limits and reduce frontend bundle size.
+
+## Our Vision
+
+We believe every step towards cleaner water is a step towards a healthier future.
+
+Through EcoFlow AI, we hope to make industrial wastewater monitoring smarter, faster, and more accessible.
+
+**Together, we can help build a cleaner and safer Bangladesh.**
+
+**🌊 EcoFlow AI – Smarter Monitoring, Cleaner Water.**
+
+Built with ❤️ for a cleaner Bangladesh.
