@@ -103,7 +103,7 @@ function chronological(a, b) {
 
 export function AppProvider({ children }) {
   const { session, user } = useAuth();
-  const key = JSON.stringify([session?.token, session?.issuedAt, user?.id, user?.factoryId, user?.role]);
+  const key = JSON.stringify([session?.issuedAt, user?.id, user?.factoryId, user?.role]);
   return <SessionStore key={key}>{children}</SessionStore>;
 }
 
@@ -132,10 +132,10 @@ function SessionStore({ children }) {
   const aiSessionRef = useRef(null);
 
   const [alerts, setAlerts] = useState(seedAlerts);
-  const [users, setUsers] = usePersist('users', seedUsers);
+  const [users, setUsers] = useState(seedUsers);
 
   const [settings, setSettings] = usePersist(
-    'settings',
+    'settings_' + authUser?.factoryId + '_' + authUser?.id,
     () => DEFAULT_SETTINGS
   );
 
@@ -671,13 +671,6 @@ function SessionStore({ children }) {
       // Refresh from backend so the dashboard shows the confirmed stored data.
       await fetchReadings();
       if (owner !== aiSessionRef.current) return { ok: false, message: 'Session changed.' };
-
-      // Run local AI detection on the updated reading set (demo feature).
-      // We do it after refresh by using the saved reading in a best-effort way.
-      if (saved) {
-        // detection will be available on next render; we trigger based on latest known state
-        // by running after state update via a microtask-safe approach is not needed here.
-      }
 
       return {
         ok: true,

@@ -50,7 +50,7 @@ router.post("/login", async (req, res) => {
     const token = jwt.sign(
       { id: user._id, version: user.sessionVersion },
       process.env.JWT_SECRET,
-      { expiresIn: "1d" }
+      { expiresIn: "1d", jwtid: require("node:crypto").randomUUID() }
     );
 
     res.json({

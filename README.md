@@ -52,6 +52,7 @@ Open three PowerShell terminals at the repository root.
 ```
 
 ```powershell
+$env:HOST="127.0.0.1"
 $env:PORT="5055"
 $env:CLIENT_URL="http://localhost:5173"
 $env:ML_SERVICE_URL="http://127.0.0.1:8001"
