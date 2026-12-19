@@ -412,3 +412,11 @@ two and 29 violated three. The published metrics include all rows.
   arguments, empty datasets, invalid labels or MongoDB connection problems.
 - No frontend, backend, MongoDB data, or ML model files are changed by these
   scripts.
+
+### Supplementary backend-range subset
+
+Filtering the [600 saved predictions](datasets/independent_test/predictions.csv)
+to pH 0-14, temperature -10-100 and nonnegative turbidity removes ten rows.
+The remaining 590 yield TN 227, FP 10, FN 106 and TP 247. Accuracy is 80.34%,
+precision 96.11%, recall 69.97%, F1 80.98% and FPR 4.22%. This arithmetic
+check reuses existing predictions and leaves the original test unchanged.
