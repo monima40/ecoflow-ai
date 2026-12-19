@@ -33,6 +33,7 @@ import Monitoring from './pages/Monitoring';
 import Insights from './pages/Insights';
 import Reports from './pages/Reports';
 import UsersPage from './pages/Users';
+import Plans from './pages/Plans';
 import Factories from './pages/Factories';
 import SettingsPage from './pages/Settings';
 import Account from './pages/Account';
@@ -44,6 +45,7 @@ const NAV = [
   ['/insights', 'AI Insights & Alerts', Sparkles],
   ['/reports', 'Reports', FileText],
   ['/users', 'User Management', Users],
+  ['/plans', 'Subscription', Cog],
   ['/factories', 'Factories', Cog],
   ['/settings', 'Settings', Cog],
 ];
@@ -51,6 +53,7 @@ const NAV = [
 const ROLE_ACCESS = {
   'System Administrator': [
     '/',
+    '/plans',
     '/monitoring',
     '/insights',
     '/reports',
@@ -60,17 +63,20 @@ const ROLE_ACCESS = {
   ],
   'ETP Operator': [
     '/',
+    '/plans',
     '/monitoring',
     '/insights',
   ],
   'ETP Supervisor': [
     '/',
+    '/plans',
     '/monitoring',
     '/insights',
     '/reports',
   ],
   'Factory Manager': [
     '/',
+    '/plans',
     '/monitoring',
     '/insights',
     '/reports',
@@ -310,6 +316,7 @@ export default function App() {
                   ? <SettingsPage />
                   : <Navigate to="/" replace />
               } />
+              <Route path="/plans" element={<Plans />} />
               <Route path="/account" element={<Account />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
@@ -344,7 +351,8 @@ export default function App() {
 // import {useEffect,useState} from 'react';import {NavLink,Route,Routes,Navigate,useLocation,useNavigate} from 'react-router-dom';
 // import {LayoutDashboard,Droplets,Sparkles,FileText,Users,Settings as Cog,Bell,Menu,PanelLeftClose,PanelLeftOpen,Leaf} from 'lucide-react';
 // import {useApp} from './store';import {ROLES,fmt} from './lib/engine';import {Badge,cx} from './components/ui';
-// import Overview from './pages/Overview';import Monitoring from './pages/Monitoring';import Insights from './pages/Insights';import Reports from './pages/Reports';import UsersPage from './pages/Users';import Factories from './pages/Factories';
+// import Overview from './pages/Overview';import Monitoring from './pages/Monitoring';import Insights from './pages/Insights';import Reports from './pages/Reports';import UsersPage from './pages/Users';import Plans from './pages/Plans';
+import Factories from './pages/Factories';
 import SettingsPage from './pages/Settings';import Account from './pages/Account';import AccountMenu from './components/AccountMenu';
 // const NAV=[['/','Overview',LayoutDashboard],['/monitoring','Water Monitoring',Droplets],['/insights','AI Insights & Alerts',Sparkles],['/reports','Reports',FileText],['/users','User Management',Users],['/settings','Settings',Cog]];
 // export default function App(){
