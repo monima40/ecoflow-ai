@@ -1,0 +1,12 @@
+dataset,scenario,rows,normal,anomaly,accuracy,precision,recall,f1_score,false_positive_rate,tn,fp,fn,tp
+original_holdout,overall,168,88,80,0.988095,0.975610,1.000000,0.987654,0.022727,86,2,0,80
+original_holdout,normal,24,24,0,1.000000,0.000000,0.000000,0.000000,0.000000,24,0,0,0
+original_holdout,gradual_deterioration,72,14,58,0.986111,0.983051,1.000000,0.991453,0.071429,13,1,0,58
+original_holdout,sudden_pollution,72,50,22,0.986111,0.956522,1.000000,0.977778,0.020000,49,1,0,22
+independent_synthetic,overall,600,237,363,0.791667,0.961240,0.683196,0.798712,0.042194,227,10,115,248
+independent_synthetic,normal,100,94,6,0.930000,0.428571,0.500000,0.461538,0.042553,90,4,3,3
+independent_synthetic,gradual_deterioration,100,33,67,0.930000,0.916667,0.985075,0.949640,0.181818,27,6,1,66
+independent_synthetic,sudden_pollution,100,60,40,1.000000,1.000000,1.000000,1.000000,0.000000,60,0,0,40
+independent_synthetic,borderline,100,50,50,0.500000,0.000000,0.000000,0.000000,0.000000,50,0,50,0
+independent_synthetic,single_parameter_anomaly,100,0,100,0.550000,1.000000,0.550000,0.709677,NA,0,0,45,55
+independent_synthetic,multiple_parameter_anomaly,100,0,100,0.840000,1.000000,0.840000,0.913043,NA,0,0,16,84

@@ -1,272 +1,179 @@
-#!/usr/bin/env python3
-"""Testing scaffold for Member 1's Isolation Forest model.
+"""Evaluate the saved EcoFlow Isolation Forest without fitting any components.
 
-Important: this file does NOT create, import, train, or retrain a model. It only
-provides integration points and a repeatable way to test the trained model once
-Member 1 shares it.
-
-The default input is the feature-only test split produced by validate_data.py.
-``expected_status`` is read from a separate target file and is never passed to
-``predict()``.
+Features, labels, and optional scenario metadata are read from separate CSVs.
+The existing bundle's fitted scaler is applied as-is. Anomaly is the positive
+class in all reported metrics.
 """
 
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Any, List, Optional
+import sys
 
+import joblib
+import numpy as np
 import pandas as pd
-
-from dataset_config import FEATURE_COLUMNS, LABEL_COLUMN
+from sklearn.metrics import (accuracy_score, classification_report,
+                             confusion_matrix, f1_score, precision_score,
+                             recall_score)
 
 ML_DIR = Path(__file__).resolve().parent
-MODEL_DATA_DIR = ML_DIR / "datasets" / "processed" / "isolation_forest"
-
-DEFAULT_DATA = MODEL_DATA_DIR / "test_features.csv"
-DEFAULT_TARGETS = MODEL_DATA_DIR / "test_expected_status.csv"
-DEFAULT_METADATA = MODEL_DATA_DIR / "test_metadata.csv"
-DEFAULT_PREDICTIONS = ML_DIR / "datasets" / "processed" / "model_test_predictions.csv"
-
-# ---------------------------------------------------------------------------
-# INTEGRATION POINTS FOR MEMBER 1
-# Fill these in when the trained Isolation Forest model is ready.
-# ---------------------------------------------------------------------------
-
-# Leave as None until the model path is known. You can also pass --model later.
-MODEL_PATH: Optional[str] = None
+DATA_DIR = ML_DIR / "datasets" / "processed" / "isolation_forest"
+FEATURE_COLUMNS = ["ph", "temperature", "turbidity"]
+DEFAULT_FEATURES = DATA_DIR / "test_features.csv"
+DEFAULT_TARGETS = DATA_DIR / "test_expected_status.csv"
+DEFAULT_METADATA = DATA_DIR / "test_metadata.csv"
+DEFAULT_MODEL = ML_DIR / "model_improved.pkl"
 
 
-def load_model(model_path: str) -> Any:
-    """Load Member 1's trained model from ``model_path``.
-
-    Suggested implementation (do not add training here)::
-
-        import joblib
-        return joblib.load(model_path)
-
-    Replace ``joblib`` with whatever format Member 1 actually uses.
-    """
-    raise NotImplementedError(
-        "load_model() is not implemented yet. Member 1 should load the saved "
-        f"model from {model_path!r} here. Do not train a model in this function."
-    )
+class EvaluationError(ValueError):
+    """Input data or saved model is not compatible with this evaluator."""
 
 
-def predict(model: Any, features: pd.DataFrame) -> Any:
-    """Return one prediction per row in ``features``.
-
-    ``features`` always has exactly the columns: ph, temperature, turbidity.
-
-    This function may call any prediction interface Member 1 uses, for example
-    ``model.predict(features)``. If raw output is numeric (such as -1 / 1),
-    translate it here to labels like ``normal`` / ``anomaly`` so the comparison
-    with ``expected_status`` is meaningful.
-    """
-    raise NotImplementedError(
-        "predict() is not implemented yet. Member 1 should call the trained "
-        "model's own prediction method here and return one label per row."
-    )
-
-
-# ---------------------------------------------------------------------------
-# TEST FRAMEWORK (no model development happens below this line)
-# ---------------------------------------------------------------------------
-
-
-def _print_integration_help() -> None:
-    print("No trained model is configured yet, so no test was run.")
-    print("Integration steps for Member 1:")
-    print("  1. Set MODEL_PATH near the top of this file, or pass --model <path>.")
-    print("  2. Implement load_model() using the real saved-model format.")
-    print("  3. Implement predict() using the model's real prediction interface.")
-    print("  4. Run: python ml/test_model.py")
-    print("Features come from isolation_forest/test_features.csv only.")
-    print(f"Evaluation targets come from {DEFAULT_TARGETS.name}.")
-    print("Until then, dataset preparation and validation can continue independently.")
-
-
-def _normalise_labels(values: pd.Series) -> pd.Series:
-    """Compare labels case-insensitively without assuming model output types."""
-    return values.astype("string").str.strip().str.lower()
-
-
-def _label_agreement(frame: pd.DataFrame) -> tuple[int, int, Optional[float]]:
-    """Return comparable count, matching count and agreement rate."""
-    expected = _normalise_labels(frame[LABEL_COLUMN])
-    predicted = _normalise_labels(frame["predicted_status"])
-    comparable = expected.notna() & (expected != "unknown") & predicted.notna()
-    matches = expected[comparable] == predicted[comparable]
-    rate = float(matches.mean()) if comparable.any() else None
-    return int(comparable.sum()), int(matches.sum()), rate
-
-
-def run(
-    data_path: Path,
-    model_path: Optional[str],
-    output_path: Path,
-    targets_path: Optional[Path],
-) -> int:
-    """Test the already-trained model with feature-only inputs."""
-    if not data_path.is_file():
-        print(f"Feature file not found: {data_path}")
-        print("Run validate_data.py first to create the model-ready splits.")
-        return 1
-
+def load_bundle(path: Path) -> tuple[object, object]:
+    if not path.is_file():
+        raise EvaluationError(f"Model file not found: {path}")
     try:
-        data = pd.read_csv(data_path)
+        bundle = joblib.load(path)
     except Exception as exc:
-        print(f"Could not read feature file {data_path}: {exc}")
-        return 1
+        raise EvaluationError(f"Could not load model bundle {path}: {exc}") from exc
+    if not isinstance(bundle, dict) or not {"model", "scaler", "features"}.issubset(bundle):
+        raise EvaluationError("Incompatible model bundle: expected a dict with model, scaler, and features")
+    if list(bundle["features"]) != FEATURE_COLUMNS:
+        raise EvaluationError(f"Incompatible model feature order: expected {FEATURE_COLUMNS}, got {bundle['features']}")
+    model, scaler = bundle["model"], bundle["scaler"]
+    if not callable(getattr(scaler, "transform", None)) or not callable(getattr(model, "predict", None)):
+        raise EvaluationError("Incompatible model bundle: model.predict and scaler.transform are required")
+    scaler_order = getattr(scaler, "feature_names_in_", None)
+    if scaler_order is not None and list(scaler_order) != FEATURE_COLUMNS:
+        raise EvaluationError(f"Scaler feature order is incompatible: {list(scaler_order)}")
+    model_width = getattr(model, "n_features_in_", len(FEATURE_COLUMNS))
+    scaler_width = getattr(scaler, "n_features_in_", len(FEATURE_COLUMNS))
+    if model_width != len(FEATURE_COLUMNS) or scaler_width != len(FEATURE_COLUMNS):
+        raise EvaluationError("Incompatible model bundle: model/scaler must accept exactly three features")
+    return model, scaler
 
-    missing_columns = [column for column in FEATURE_COLUMNS if column not in data.columns]
-    if missing_columns:
-        print(f"Feature file is missing column(s): {', '.join(missing_columns)}")
-        return 1
 
-    extra_columns = [column for column in data.columns if column not in FEATURE_COLUMNS]
-    if extra_columns:
-        print(
-            "Feature file contains non-feature column(s): "
-            f"{', '.join(extra_columns)}. Only {FEATURE_COLUMNS} may be used."
-        )
-        return 1
-
-    chosen_model_path = model_path or MODEL_PATH
-    if not chosen_model_path:
-        _print_integration_help()
-        return 0
-
-    if targets_path is not None and targets_path.is_file():
-        try:
-            targets = pd.read_csv(targets_path)
-        except Exception as exc:
-            print(f"Could not read target file {targets_path}: {exc}")
-            return 1
-        if LABEL_COLUMN not in targets.columns:
-            print(f"Target file must contain a '{LABEL_COLUMN}' column.")
-            return 1
-        if len(targets) != len(data):
-            print(
-                f"Target/feature length mismatch: {len(targets)} targets, "
-                f"{len(data)} features."
-            )
-            return 1
-    elif LABEL_COLUMN in data.columns:
-        targets = data[[LABEL_COLUMN]].copy()
-    else:
-        print(
-            "No evaluation target found. Pass --targets or include an "
-            f"'{LABEL_COLUMN}' column in the feature file."
-        )
-        return 1
-
+def read_csv(path: Path, role: str) -> pd.DataFrame:
+    if not path.is_file():
+        raise EvaluationError(f"{role} file not found: {path}")
     try:
-        model = load_model(chosen_model_path)
-        raw_predictions = predict(model, data[FEATURE_COLUMNS].copy())
-    except NotImplementedError as exc:
-        print(f"Integration not complete: {exc}")
-        return 2
+        return pd.read_csv(path)
     except Exception as exc:
-        print(f"Model test failed while loading or predicting: {exc}")
-        return 1
+        raise EvaluationError(f"Could not read {role} file {path}: {exc}") from exc
 
+
+def evaluate(features_path: Path, target_path: Path, metadata_path: Path | None,
+             model_path: Path) -> dict:
+    features = read_csv(features_path, "Feature")
+    if list(features.columns) != FEATURE_COLUMNS:
+        raise EvaluationError(f"Feature columns must be exactly {FEATURE_COLUMNS} in that order; got {list(features.columns)}")
+    x = features.apply(pd.to_numeric, errors="coerce")
+    if x.empty or not np.isfinite(x.to_numpy(dtype=float)).all():
+        raise EvaluationError("Feature data must contain at least one row and only finite numeric values")
+
+    targets = read_csv(target_path, "Target")
+    if list(targets.columns) != ["expected_status"]:
+        raise EvaluationError("Target CSV must contain exactly one column: expected_status")
+    if len(targets) != len(x):
+        raise EvaluationError(f"Target/feature row mismatch: {len(targets)} labels for {len(x)} feature rows")
+    labels = targets["expected_status"].astype("string").str.strip().str.lower()
+    if labels.isna().any() or not labels.isin(["normal", "anomaly"]).all():
+        raise EvaluationError("Targets must be complete and contain only 'normal' or 'anomaly'")
+
+    metadata = None
+    if metadata_path is not None:
+        metadata = read_csv(metadata_path, "Metadata")
+        if len(metadata) != len(x):
+            raise EvaluationError(f"Metadata/feature row mismatch: {len(metadata)} metadata rows for {len(x)} feature rows")
+
+    model, scaler = load_bundle(model_path)
     try:
-        predictions: List[Any] = list(raw_predictions)
-    except TypeError:
-        print("predict() must return one prediction for every input row.")
-        return 1
+        scaled = scaler.transform(x[FEATURE_COLUMNS])
+        raw_predictions = np.asarray(model.predict(scaled)).reshape(-1)
+    except Exception as exc:
+        raise EvaluationError(f"Model prediction failed: {exc}") from exc
+    if len(raw_predictions) != len(x) or not np.isin(raw_predictions, [-1, 1]).all():
+        raise EvaluationError("Model must return one Isolation Forest prediction (-1 or 1) per row")
 
-    if len(predictions) != len(data):
-        print(
-            f"Prediction count mismatch: got {len(predictions)}, expected {len(data)}."
-        )
-        return 1
-
-    results = data[FEATURE_COLUMNS].copy()
-    results["predicted_status"] = [str(value) for value in predictions]
-    results[LABEL_COLUMN] = targets[LABEL_COLUMN].astype(str).values
-
-    metadata_path = DEFAULT_METADATA if data_path == DEFAULT_DATA else data_path.with_name(
-        "test_metadata.csv"
-    )
-    if metadata_path.is_file():
-        metadata = pd.read_csv(metadata_path)
-        if len(metadata) == len(results):
-            for column in ("scenario", "source_file"):
-                if column in metadata.columns:
-                    results[column] = metadata[column].values
-
-    try:
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        results.to_csv(output_path, index=False)
-    except OSError as exc:
-        print(f"Could not save predictions: {exc}")
-        return 1
-
-    print(f"Tested {len(results)} feature rows with model: {chosen_model_path}")
-    print(f"Predictions saved to: {output_path}")
-
-    comparable, matching, rate = _label_agreement(results)
-    if comparable == 0:
-        print("No comparable labelled rows; skipped label comparison.")
-        return 0
-
-    print(f"Comparable labelled rows : {comparable}")
-    print(f"Matching labels          : {matching}")
-    print(f"Label agreement          : {rate:.2%}")
-
-    if "scenario" in results.columns:
-        for scenario, group in results.groupby("scenario"):
-            group_comparable, group_matching, group_rate = _label_agreement(group)
-            if group_comparable:
-                print(
-                    f"  {scenario}: {group_matching}/{group_comparable} "
-                    f"({group_rate:.2%})"
-                )
-
-    print(
-        "Note: this is a dataset/model integration check, not model training "
-        "or model development."
-    )
-    return 0
+    # Isolation Forest: -1 is anomaly; 1 is normal.
+    y_true = (labels == "anomaly").astype(int).to_numpy()
+    y_pred = (raw_predictions == -1).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+    summary = {
+        "rows": len(x), "normal": int((y_true == 0).sum()), "anomaly": int((y_true == 1).sum()),
+        "accuracy": float(accuracy_score(y_true, y_pred)),
+        "precision": float(precision_score(y_true, y_pred, zero_division=0)),
+        "recall": float(recall_score(y_true, y_pred, zero_division=0)),
+        "f1_score": float(f1_score(y_true, y_pred, zero_division=0)),
+        "false_positive_rate": float(fp / (fp + tn)) if fp + tn else 0.0,
+        "tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp),
+    }
+    report = classification_report(y_true, y_pred, labels=[0, 1],
+                                   target_names=["normal", "anomaly"], zero_division=0,
+                                   output_dict=True)
+    scenarios: dict[str, dict] = {}
+    if metadata is not None:
+        if "scenario" not in metadata.columns:
+            raise EvaluationError("Metadata CSV must include a 'scenario' column")
+        scenario_values = metadata["scenario"].astype("string").str.strip()
+        if scenario_values.isna().any() or scenario_values.eq("").any():
+            raise EvaluationError("Scenario metadata must be complete")
+        for scenario in scenario_values.unique():
+            mask = scenario_values.eq(scenario).to_numpy()
+            stn, sfp, sfn, stp = confusion_matrix(y_true[mask], y_pred[mask], labels=[0, 1]).ravel()
+            scenarios[str(scenario)] = {
+                "rows": int(mask.sum()), "accuracy": float(accuracy_score(y_true[mask], y_pred[mask])),
+                "precision": float(precision_score(y_true[mask], y_pred[mask], zero_division=0)),
+                "recall": float(recall_score(y_true[mask], y_pred[mask], zero_division=0)),
+                "f1_score": float(f1_score(y_true[mask], y_pred[mask], zero_division=0)),
+                "tn": int(stn), "fp": int(sfp), "fn": int(sfn), "tp": int(stp),
+            }
+    predictions = features.copy()
+    predictions["expected_status"] = labels.to_numpy()
+    predictions["predicted_status"] = np.where(y_pred == 1, "anomaly", "normal")
+    if metadata is not None:
+        for col in metadata.columns:
+            predictions[col] = metadata[col].to_numpy()
+    return {"summary": summary, "classification_report": report, "scenarios": scenarios,
+            "predictions": predictions}
 
 
-def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Test Member 1's trained model with feature-only test data."
-    )
-    parser.add_argument(
-        "--data",
-        type=Path,
-        default=DEFAULT_DATA,
-        help=f"Feature-only test CSV (default: {DEFAULT_DATA}).",
-    )
-    parser.add_argument(
-        "--targets",
-        type=Path,
-        default=None,
-        help=f"Separate expected_status CSV (default: {DEFAULT_TARGETS} for default data).",
-    )
-    parser.add_argument(
-        "--model",
-        type=str,
-        default=None,
-        help="Path to Member 1's trained model. Overrides MODEL_PATH in this file.",
-    )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=DEFAULT_PREDICTIONS,
-        help=f"Where to save predictions (default: {DEFAULT_PREDICTIONS}).",
-    )
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--features", type=Path, default=DEFAULT_FEATURES)
+    parser.add_argument("--target", "--targets", dest="target", type=Path, default=DEFAULT_TARGETS)
+    parser.add_argument("--metadata", type=Path, default=None)
+    parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
+    parser.add_argument("--predictions", type=Path, default=None,
+                        help="Optional path to save per-reading predictions")
     args = parser.parse_args(argv)
-
-    targets_path = args.targets
-    if targets_path is None and args.data == DEFAULT_DATA:
-        targets_path = DEFAULT_TARGETS
-
-    return run(args.data, args.model, args.output, targets_path)
+    metadata_path = args.metadata
+    if metadata_path is None and args.features == DEFAULT_FEATURES and args.target == DEFAULT_TARGETS:
+        metadata_path = DEFAULT_METADATA
+    try:
+        result = evaluate(args.features, args.target, metadata_path, args.model)
+    except EvaluationError as exc:
+        print(f"Evaluation error: {exc}", file=sys.stderr)
+        return 2
+    s = result["summary"]
+    print(f"Rows: {s['rows']} (normal={s['normal']}, anomaly={s['anomaly']})")
+    print(f"Accuracy={s['accuracy']:.6f} Precision={s['precision']:.6f} Recall={s['recall']:.6f} F1={s['f1_score']:.6f} FPR={s['false_positive_rate']:.6f}")
+    print(f"Confusion matrix [normal, anomaly] rows/columns: [[{s['tn']}, {s['fp']}], [{s['fn']}, {s['tp']}]]")
+    print("Classification report:")
+    print(classification_report(result["predictions"]["expected_status"].map({"normal": 0, "anomaly": 1}),
+                                result["predictions"]["predicted_status"].map({"normal": 0, "anomaly": 1}),
+                                labels=[0, 1], target_names=["normal", "anomaly"], zero_division=0))
+    if result["scenarios"]:
+        print("Scenario-wise results (TN/FP/FN/TP):")
+        for name, row in result["scenarios"].items():
+            print(f"  {name}: n={row['rows']} acc={row['accuracy']:.4f} precision={row['precision']:.4f} recall={row['recall']:.4f} F1={row['f1_score']:.4f} matrix={row['tn']}/{row['fp']}/{row['fn']}/{row['tp']}")
+    if args.predictions:
+        args.predictions.parent.mkdir(parents=True, exist_ok=True)
+        result["predictions"].to_csv(args.predictions, index=False)
+        print(f"Predictions saved to: {args.predictions}")
+    return 0
 
 
 if __name__ == "__main__":
