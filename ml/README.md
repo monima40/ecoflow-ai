@@ -1,10 +1,10 @@
-# EcoFlow AI - Dataset Preparation & Validation (`ml/`)
+# EcoFlow AI dataset preparation, validation and model evaluation
 
-This folder belongs to **Member 3 (Dataset Preparation and Validation)**. It does
-not contain an ML model, and it does not modify the React frontend or the
-Node.js/Express backend.
+Member 3 prepared the datasets and validation pipeline. Member 1 supplied the
+saved Isolation Forest and evaluator. The following tree shows the dataset
+and evaluation files used in this guide.
 
-## Folder structure
+## Selected files
 
 ```text
 ml/
@@ -16,7 +16,10 @@ ml/
 ├── generate_data.py
 ├── validate_data.py
 ├── test_model.py
+├── model_improved.pkl
+├── generate_independent_test.py
 └── datasets/
+    ├── independent_test/ # features, labels, metadata and predictions
     ├── raw/              # MongoDB export + untouched historical research CSV
     ├── processed/        # cleaned data, quality report, Isolation Forest splits
     └── simulated/        # generated scenario datasets
@@ -24,14 +27,10 @@ ml/
 
 ## Setup
 
-Use Python 3.9 or newer. On Windows, `py -3` can be used instead of `python`.
-
-```bash
-python -m pip install pandas pymongo
-```
-
-`pandas` and `numpy` are used for validation/testing. `pymongo` is only needed
-for `export_data.py`.
+Use the project's Python 3.12 environment with pandas, NumPy, joblib and
+scikit-learn for evaluation. Use versions compatible with the saved model.
+Only the optional database export requires pymongo. The committed evaluation
+inputs are ready to use without database access or regeneration.
 
 ### Database configuration
 
@@ -327,43 +326,53 @@ values aligned instead with the workbook's Chloride column. Research data is
 not a model input, so this does not affect the train/test splits, but that field
 should be treated cautiously.
 
-## 4. Test Member 1's Isolation Forest model
+## 4. Evaluate the saved Isolation Forest
+
+Run these commands from the repository root with the project environment
+active. The default command evaluates the 168 rows previously used to select
+the model. Treat these results as **model-selection validation**.
 
 ```bash
 python ml/test_model.py
 ```
 
-Before Member 1 shares the trained model, this command prints the integration
-checklist and exits successfully. It does **not** train a model.
-
-In this dataset branch, `test_model.py` remains an integration scaffold. Member 1
-maintains the trained model and evaluation implementation separately; the
-integration points below are the only places in this script to connect that work
-when it is ready:
-
-1. `MODEL_PATH` - path to the saved model, or keep it `None` and use `--model`.
-2. `load_model(model_path)` - load the saved model with its real format.
-3. `predict(model, features)` - call the model's real prediction interface and
-   return one label per row.
-
-Example after integration:
+For the separate **600-reading independent synthetic test**, use the committed
+inputs together in their original row order.
 
 ```bash
-python ml/test_model.py --model path/to/member1_model.ext
+python ml/test_model.py --features ml/datasets/independent_test/features.csv --target ml/datasets/independent_test/expected_status.csv --metadata ml/datasets/independent_test/metadata.csv
 ```
 
-The test script:
+The evaluator loads `ml/model_improved.pkl` by default, applies the saved
+scaler to `ph`, `temperature`, `turbidity` in that order and predicts without
+fitting. It maps -1 to anomaly and 1 to normal. Labels and metadata stay
+outside the feature matrix. It prints overall and scenario results. The
+optional `--predictions` argument accepts a new output CSV path. Keep the
+committed files intact. The evaluator does not export raw anomaly scores.
 
-- reads only `isolation_forest/test_features.csv`
-- rejects any non-`ph/temperature/turbidity` column in the feature file
-- reads `test_expected_status.csv` separately as the evaluation target
-- passes only the three feature columns to `predict()`
-- saves results to `ml/datasets/processed/model_test_predictions.csv`
-- reports overall and per-scenario label agreement
+| Dataset | Accuracy | Precision | Recall | F1 | False-positive rate |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Model-selection validation (168) | 98.81% | 97.56% | 100% | 98.77% | 2.27% |
+| Independent synthetic test (600) | 79.17% | 96.12% | 68.32% | 79.87% | 4.22% |
 
-Because the model filename and API are intentionally unknown, `predict()` is the
-one place to translate raw model output (for example `-1` / `1`) into labels such
-as `normal` / `anomaly` if needed.
+See the [evaluation report](independent_evaluation_report.md),
+[metrics by scenario](independent_evaluation_metrics.csv) and
+[independent predictions](datasets/independent_test/predictions.csv).
+The 1,495 historical research readings were excluded from the committed
+training, validation and independent test datasets.
+
+### Interpreting the results
+
+The ML classification describes how unusual a reading appears to the model.
+The risk engine separately checks thresholds, so a reading classified as
+normal by the model can still have Critical severity. These metrics measure
+ML predictions against synthetic labels. They do not measure alert severity,
+industrial performance or regulatory compliance.
+
+The 600 rows include ten negative turbidity readings that the backend would
+reject. They contributed nine false negatives and one true positive. In the
+multiple-parameter scenario, 25 rows violated one parameter range, 46 violated
+two and 29 violated three. The published metrics include all rows.
 
 ## Dataset and evaluation limitations
 
@@ -392,16 +401,13 @@ as `normal` / `anomaly` if needed.
   model accuracy is available or claimed from this data.
 - 216 of the 435 default input rows are duplicate copies from
   `simulated_all.csv`; they are removed before splitting.
-- No model is trained or evaluated in this dataset branch. `test_model.py`
-  remains an integration scaffold here; Member 1 maintains the trained model and
-  evaluation implementation separately. `MODEL_PATH`, `load_model()` and
-  `predict()` are intentionally unimplemented in this branch
-  (`test_model.py:36-69`).
+- The 168-row holdout informed model selection. Use the separate 600-row
+  dataset for independent synthetic testing.
 
 ## Notes
 
 - Run `export_data.py` and/or `generate_data.py` before `validate_data.py`.
-- Run `validate_data.py` before `test_model.py`.
+- The evaluation commands above read the committed splits directly.
 - Scripts stop with a clear message on missing dependencies, missing files, bad
   arguments, empty datasets, invalid labels or MongoDB connection problems.
 - No frontend, backend, MongoDB data, or ML model files are changed by these

@@ -67,6 +67,29 @@ All 50 anomalous borderline readings were missed. Their measurements sit just ou
 
 Of the 10 false positives, 6 came from gradual deterioration and 4 from the normal scenario. Each was within the project threshold ranges, but their combinations received anomaly predictions from isolation-based scoring relative to the fitted reference observations. The normal generator itself yielded six threshold-defined anomalies among its 100 noisy readings, which explains three false negatives in that scenario as well as the 94 normal examples. The model identifies observations that are easier to isolate; it does not directly estimate probability density. Its scoring rule and the independent synthetic labels based on per-feature thresholds measure different properties, so disagreement is expected.
 
+## Input domain and interpretation
+
+The [scenario metrics](independent_evaluation_metrics.csv) and
+[per-reading predictions](datasets/independent_test/predictions.csv) retain
+all 600 synthetic readings. Ten have negative turbidity, including eight
+borderline readings and two from the normal scenario. All ten have anomaly
+labels. The model missed nine (false negatives) and detected one (true
+positive). The backend rejects negative turbidity before inference, so these
+rows test the offline model outside the accepted API input range.
+
+The multiple-parameter scenario describes the sampling method. Of its 100
+rows, 25 violated one parameter range, 46 violated two and 29 violated all
+three. Its 84 detected anomalies cover that entire mixture.
+
+The model classifies observations as normal or anomalous. Threshold checks
+can independently raise risk severity to Critical even for a normal ML
+classification. The evaluator exports classifications without raw anomaly
+scores. These results assess model classification only.
+
+The 1,495 historical research readings were excluded from the committed
+training, model-selection validation and independent synthetic evaluation
+datasets. See the [dataset methodology and provenance](README.md#historical-research-data-kept-separate).
+
 ## Limitations
 
 - Both datasets are synthetic. These measurements and labels do not establish real-world water-quality detection accuracy or regulatory compliance.
