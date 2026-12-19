@@ -8,7 +8,6 @@ export default function SettingsPage(){
  return <div className="space-y-6">
   {!ok&&<div className="bg-sky-50 text-sky-800 text-sm rounded-xl p-4">Your role has read-only access to settings.</div>}
   <fieldset disabled={!ok} className="grid lg:grid-cols-2 gap-6">
-   <Sec t="Factory information">{[['name','Factory name'],['location','Location'],['type','Industry type']].map(([k,l])=><label key={k} className="block text-sm">{l}<input value={d.factory[k]} onChange={e=>up('factory',k,e.target.value)}/></label>)}</Sec>
    <Sec t="Sensor configuration"><p className="text-xs text-slate-500">Sensors are simulated in this prototype.</p><Chk l="Inlet sensor" v={d.sensors.inlet} on={v=>up('sensors','inlet',v)}/><Chk l="Treatment process sensor" v={d.sensors.process} on={v=>up('sensors','process',v)}/><Chk l="Outlet sensor" v={d.sensors.outlet} on={v=>up('sensors','outlet',v)}/></Sec>
    <Sec t="Notification preferences"><Chk l="In-app notifications" v={d.notif.dashboard} on={v=>up('notif','dashboard',v)}/><Chk l="Email alerts" v={d.notif.email} on={v=>up('notif','email',v)}/><Chk l="SMS alerts" v={d.notif.sms} on={v=>up('notif','sms',v)}/><p className="text-xs text-slate-500">Email and SMS are not sent in this prototype.</p></Sec>
    <Sec t="User profile">{[['name','Name'],['email','Email']].map(([k,l])=><label key={k} className="block text-sm">{l}<input value={d.profile[k]} onChange={e=>up('profile',k,e.target.value)}/></label>)}</Sec>

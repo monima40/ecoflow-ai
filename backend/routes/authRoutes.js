@@ -2,6 +2,7 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const Factory = require("../models/Factory");
 const User = require("../models/User");
 const { protect } = require("../middleware/auth");
 
@@ -44,6 +45,8 @@ router.post("/login", async (req, res) => {
       });
     }
 
+    const factory = await Factory.findOne({ _id: user.factoryId, isActive: { $ne: false } });
+    if (!factory) return res.status(401).json({ message: "Factory unavailable." });
     const token = jwt.sign(
       { id: user._id },
       process.env.JWT_SECRET,
@@ -58,7 +61,8 @@ router.post("/login", async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        factoryId: user.factoryId
+        factoryId: user.factoryId,
+        factoryName: factory.name
       }
     });
   } catch (error) {
@@ -77,7 +81,8 @@ router.get("/me", protect, (req, res) => {
       name: req.user.name,
       email: req.user.email,
       role: req.user.role,
-      factoryId: req.user.factoryId
+      factoryId: req.user.factoryId,
+      factoryName: req.factory.name
     }
   });
 });

@@ -9,6 +9,7 @@ const factorySchema = new mongoose.Schema(
       unique: true,
       trim: true
     },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     industry: {
       type: String,
       default: "Textile"

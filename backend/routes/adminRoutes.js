@@ -232,4 +232,54 @@ router.delete("/users/:id", async (req, res) => {
   }
 });
 
+const Factory = require('../models/Factory');
+const industries = ['Textile', 'Garment', 'Dyeing and Finishing', 'Other'];
+const text = value => typeof value === 'string' && value.trim() && value.length <= 150;
+
+router.get('/factories', async (req, res) => {
+  const factories = await Factory.find({ $or: [
+    { _id: req.user.factoryId }, { createdBy: req.user._id }
+  ] }).select('name industry location isActive');
+  res.json({ factories });
+});
+
+// Provision a separate account. Creation never changes the caller's factory.
+router.post('/factories', async (req, res) => {
+  const { name, industry, location, adminName, email, password } = req.body || {};
+  if (![name, location, adminName, email].every(text) || !industries.includes(industry)
+    || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    || typeof password !== 'string' || password.trim().length < 12 || Buffer.byteLength(password) > 72) {
+    return res.status(400).json({ message: 'Invalid factory or administrator details.' });
+  }
+  try {
+    const hash = await bcrypt.hash(password, 12);
+    const factory = await Factory.db.transaction(async session => {
+      const [record] = await Factory.create([{ name, industry, location, createdBy: req.user._id }], { session });
+      await User.create([{ name: adminName, email, password: hash,
+        role: 'System Administrator', factoryId: record._id }], { session });
+      return record;
+    });
+    res.status(201).json({ factory });
+  } catch (error) {
+    res.status(error.code === 11000 ? 409 : 500).json({ message: 'Unable to provision this factory and account.' });
+  }
+});
+
+router.patch('/factories/:id', async (req, res) => {
+  const { name, industry, location, isActive } = req.body || {};
+  const own = String(req.user.factoryId) === req.params.id;
+  if (!/^[a-f0-9]{24}$/.test(req.params.id) || !text(name) || !text(location) ||
+      !industries.includes(industry) || typeof isActive !== 'boolean' || (own && !isActive)) {
+    return res.status(400).json({ message: 'Invalid factory settings.' });
+  }
+  try {
+    const filter = { _id: req.params.id };
+    if (!own) filter.createdBy = req.user._id;
+    const factory = await Factory.findOneAndUpdate(filter, { name, industry, location, isActive },
+      { new: true, runValidators: true });
+    if (!factory) return res.sendStatus(404);
+    res.json({ factory });
+  } catch { res.status(409).json({ message: 'Cannot update this factory.' }); }
+});
+
 module.exports = router;

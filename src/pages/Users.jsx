@@ -369,7 +369,7 @@ export default function UsersPage() {
                 onChange={e =>
                   setModal({ ...modal, email: e.target.value })
                 }
-                placeholder="employee@greentex.com"
+                placeholder="employee@example.com"
                 required
               />
             </label>
@@ -757,7 +757,7 @@ export default function UsersPage() {
 //                     email: event.target.value,
 //                   })
 //                 }
-//                 placeholder="employee@greentex.com"
+//                 placeholder="employee@example.com"
 //                 required
 //               />
 //             </label>

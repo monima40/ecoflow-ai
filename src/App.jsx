@@ -33,6 +33,7 @@ import Monitoring from './pages/Monitoring';
 import Insights from './pages/Insights';
 import Reports from './pages/Reports';
 import UsersPage from './pages/Users';
+import Factories from './pages/Factories';
 import SettingsPage from './pages/Settings';
 import Account from './pages/Account';
 import AccountMenu from './components/AccountMenu';
@@ -43,6 +44,7 @@ const NAV = [
   ['/insights', 'AI Insights & Alerts', Sparkles],
   ['/reports', 'Reports', FileText],
   ['/users', 'User Management', Users],
+  ['/factories', 'Factories', Cog],
   ['/settings', 'Settings', Cog],
 ];
 
@@ -53,6 +55,7 @@ const ROLE_ACCESS = {
     '/insights',
     '/reports',
     '/users',
+    '/factories',
     '/settings',
   ],
   'ETP Operator': [
@@ -208,7 +211,7 @@ export default function App() {
             </h1>
 
             <p className="mt-0.5 hidden truncate text-xs text-slate-500 md:block">
-              {settings.factory.name}
+              {user?.factoryName || 'Factory dashboard'}
               <span className="mx-2 text-slate-300">/</span>
               {new Date().toLocaleDateString('en-GB', {
                 weekday: 'short',
@@ -301,6 +304,7 @@ export default function App() {
                   ? <UsersPage />
                   : <Navigate to="/" replace />
               } />
+              {role === 'System Administrator' && <Route path="/factories" element={<Factories />} />}
               <Route path="/settings" element={
                 allowedPaths.includes('/settings')
                   ? <SettingsPage />
@@ -340,7 +344,8 @@ export default function App() {
 // import {useEffect,useState} from 'react';import {NavLink,Route,Routes,Navigate,useLocation,useNavigate} from 'react-router-dom';
 // import {LayoutDashboard,Droplets,Sparkles,FileText,Users,Settings as Cog,Bell,Menu,PanelLeftClose,PanelLeftOpen,Leaf} from 'lucide-react';
 // import {useApp} from './store';import {ROLES,fmt} from './lib/engine';import {Badge,cx} from './components/ui';
-// import Overview from './pages/Overview';import Monitoring from './pages/Monitoring';import Insights from './pages/Insights';import Reports from './pages/Reports';import UsersPage from './pages/Users';import SettingsPage from './pages/Settings';import Account from './pages/Account';import AccountMenu from './components/AccountMenu';
+// import Overview from './pages/Overview';import Monitoring from './pages/Monitoring';import Insights from './pages/Insights';import Reports from './pages/Reports';import UsersPage from './pages/Users';import Factories from './pages/Factories';
+import SettingsPage from './pages/Settings';import Account from './pages/Account';import AccountMenu from './components/AccountMenu';
 // const NAV=[['/','Overview',LayoutDashboard],['/monitoring','Water Monitoring',Droplets],['/insights','AI Insights & Alerts',Sparkles],['/reports','Reports',FileText],['/users','User Management',Users],['/settings','Settings',Cog]];
 // export default function App(){
 //  const {settings,role,setRole,alerts,toasts,user}=useApp(),loc=useLocation(),nav=useNavigate();
@@ -361,7 +366,7 @@ export default function App() {
 //    <header className="z-20 flex h-[76px] shrink-0 items-center gap-2 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur sm:gap-3 sm:px-5">
 //     <button className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden" onClick={()=>setMob(true)} aria-label="Open menu"><Menu size={20}/></button>
 //     <button className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 lg:grid" onClick={()=>setCol(!col)} aria-label="Collapse sidebar">{col?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button>
-//     <div className="min-w-0"><h1 className="truncate text-base font-semibold tracking-tight text-navy-900 sm:text-lg">{title}</h1><p className="mt-0.5 hidden truncate text-xs text-slate-500 md:block">{settings.factory.name}<span className="mx-2 text-slate-300">/</span>{new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'})}</p></div>
+//     <div className="min-w-0"><h1 className="truncate text-base font-semibold tracking-tight text-navy-900 sm:text-lg">{title}</h1><p className="mt-0.5 hidden truncate text-xs text-slate-500 md:block">{user?.factoryName || 'Factory dashboard'}<span className="mx-2 text-slate-300">/</span>{new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'})}</p></div>
 //     <div className="ml-auto flex items-center gap-2 sm:gap-3">
 //      <select className="!w-[118px] !px-2 !py-2 text-xs sm:!w-auto sm:!px-3 sm:text-sm" value={role} onChange={e=>setRole(e.target.value)} aria-label="Switch role">{ROLES.map(r=><option key={r}>{r}</option>)}</select>
 //      <div className="relative"><button onClick={()=>setBell(!bell)} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Notifications"><Bell size={19}/>

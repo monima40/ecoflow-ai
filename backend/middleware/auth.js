@@ -1,5 +1,6 @@
 
 const jwt = require("jsonwebtoken");
+const Factory = require("../models/Factory");
 const User = require("../models/User");
 
 const protect = async (req, res, next) => {
@@ -23,6 +24,8 @@ const protect = async (req, res, next) => {
       });
     }
 
+    req.factory = await Factory.findOne({ _id: user.factoryId, isActive: { $ne: false } });
+    if (!req.factory) return res.status(401).json({ message: "Factory unavailable." });
     req.user = user;
     next();
   } catch (error) {
