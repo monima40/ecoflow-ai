@@ -75,7 +75,7 @@ const ROLE_ACCESS = {
 };
 
 export default function App() {
-  const { settings, alerts, toasts } = useApp();
+  const { settings, backendAlerts: alerts, toasts } = useApp();
   const { user } = useAuth();
 
   const role = user?.role;
@@ -106,7 +106,7 @@ export default function App() {
       ? 'Account & Profile'
       : 'Overview';
 
-  const active = alerts.filter(a => a.status !== 'Resolved');
+  const active = alerts;
 
   return (
     <div className="flex h-[100dvh] min-h-0 overflow-hidden bg-slate-50 text-slate-800">
@@ -243,18 +243,18 @@ export default function App() {
               {bell && (
                 <div className="absolute right-0 mt-2 w-80 max-w-[85vw] bg-white border border-slate-200 rounded-xl shadow-lg z-30">
                   <p className="px-4 py-3 text-sm font-semibold border-b border-slate-100">
-                    Active alerts
+                    Latest backend alerts (up to 100)
                   </p>
 
                   {active.length === 0 ? (
                     <p className="p-4 text-sm text-slate-500">
-                      No active alerts.
+                      No backend alerts.
                     </p>
                   ) : (
                     active.slice(0, 5).map(a => (
                       <button
                         key={a.id}
-                        onClick={() => nav('/insights?a=' + a.id)}
+                        onClick={() => nav('/insights?ai=' + a.id)}
                         className="w-full text-left px-4 py-3 hover:bg-slate-50 border-b border-slate-50"
                       >
                         <div className="flex items-center gap-2">
@@ -346,7 +346,7 @@ export default function App() {
 //  const {settings,role,setRole,alerts,toasts,user}=useApp(),loc=useLocation(),nav=useNavigate();
 //  const [col,setCol]=useState(false),[mob,setMob]=useState(false),[bell,setBell]=useState(false);
 //  useEffect(()=>{setMob(false);setBell(false)},[loc.pathname]);
-//  const meta=NAV.find(n=>n[0]===loc.pathname),title=meta?meta[1]:loc.pathname==='/account'?'Account & Profile':'Overview',active=alerts.filter(a=>a.status!=='Resolved');
+//  const meta=NAV.find(n=>n[0]===loc.pathname),title=meta?meta[1]:loc.pathname==='/account'?'Account & Profile':'Overview',active=alerts;
 //  return <div className="flex h-[100dvh] min-h-0 overflow-hidden bg-slate-50 text-slate-800">
 //   {mob&&<div className="fixed inset-0 bg-black/40 z-30 lg:hidden" onClick={()=>setMob(false)}/>}
 //   <aside className={cx('fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col bg-navy-900 text-slate-300 shadow-2xl shadow-navy-900/10 transition-all duration-200 lg:static lg:shadow-none',mob?'translate-x-0':'-translate-x-full lg:translate-x-0',col&&'lg:w-[76px]')}>
@@ -366,8 +366,8 @@ export default function App() {
 //      <select className="!w-[118px] !px-2 !py-2 text-xs sm:!w-auto sm:!px-3 sm:text-sm" value={role} onChange={e=>setRole(e.target.value)} aria-label="Switch role">{ROLES.map(r=><option key={r}>{r}</option>)}</select>
 //      <div className="relative"><button onClick={()=>setBell(!bell)} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Notifications"><Bell size={19}/>
 //       {active.length>0&&<span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] grid place-items-center">{active.length}</span>}</button>
-//       {bell&&<div className="absolute right-0 mt-2 w-80 max-w-[85vw] bg-white border border-slate-200 rounded-xl shadow-lg z-30"><p className="px-4 py-3 text-sm font-semibold border-b border-slate-100">Active alerts</p>
-//        {active.length===0?<p className="p-4 text-sm text-slate-500">No active alerts.</p>:active.slice(0,5).map(a=><button key={a.id} onClick={()=>nav('/insights?a='+a.id)} className="w-full text-left px-4 py-3 hover:bg-slate-50 border-b border-slate-50">
+//       {bell&&<div className="absolute right-0 mt-2 w-80 max-w-[85vw] bg-white border border-slate-200 rounded-xl shadow-lg z-30"><p className="px-4 py-3 text-sm font-semibold border-b border-slate-100">Latest backend alerts (up to 100)</p>
+//        {active.length===0?<p className="p-4 text-sm text-slate-500">No backend alerts.</p>:active.slice(0,5).map(a=><button key={a.id} onClick={()=>nav('/insights?ai='+a.id)} className="w-full text-left px-4 py-3 hover:bg-slate-50 border-b border-slate-50">
 //         <div className="flex items-center gap-2"><Badge v={a.severity}/><span className="text-xs text-slate-400">{fmt(a.t)}</span></div><p className="text-sm mt-1">{a.issue}</p></button>)}</div>}</div>
 //       <AccountMenu/>
 //     </div></header>

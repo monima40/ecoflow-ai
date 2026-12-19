@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useEffect,
   useState,
 } from 'react';
 import * as authService from './authService';
@@ -33,6 +34,20 @@ export function AuthProvider({ children }) {
     authService.clearSession();
     setSession(null);
   }, []);
+
+  useEffect(() => {
+    const sync = event => {
+      if (event.key === authService.SESSION_KEY || event.key === null) {
+        setSession(authService.loadSession());
+      }
+    };
+    window.addEventListener('storage', sync);
+    window.addEventListener('ecoflow:expired', logout);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('ecoflow:expired', logout);
+    };
+  }, [logout]);
 
   /** Demo-only profile editing; persists in the browser session. */
   const updateProfile = useCallback(patch => {

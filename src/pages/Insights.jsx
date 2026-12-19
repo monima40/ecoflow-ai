@@ -139,7 +139,8 @@ function BackendAISection() {
     runMLAnalysis,
   } = useApp();
 
-  const [selectedId, setSelectedId] = useState(null);
+  const [query] = useSearchParams();
+  const [selectedId, setSelectedId] = useState(query.get('ai'));
   const [riskFilter, setRiskFilter] = useState('All');
 
   if (!canViewAI) {

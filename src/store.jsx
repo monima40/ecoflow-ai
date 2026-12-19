@@ -75,22 +75,20 @@ const canViewAIRoles = [
 // Convert a MongoDB water-reading document into the shape the existing
 // dashboard components expect (engine.js uses: id, t, ph, temp, turb, sim).
 const mapReading = (r) => {
-  const recordedAt =
-    r.recordedAt || r.createdAt || new Date().toISOString();
-
-  const t =
-    typeof r.t === 'number'
-      ? r.t
-      : new Date(recordedAt).getTime();
+  const recordedAt = r.recordedAt ?? r.createdAt;
+  const t = recordedAt ? Date.parse(recordedAt) : NaN;
+  const createdAt = r.createdAt;
+  const values = [r.ph, r.temperature ?? r.temp, r.turbidity ?? r.turb];
+  if (!Number.isFinite(t) || !values.every(Number.isFinite)) return null;
 
   return {
-    id: r._id || r.id || 'R' + t,
+    recordedAt,
+    createdAt,
+    id: r._id || r.id,
     t,
-    ph: Number(r.ph),
-    temp: Number(r.temperature ?? r.temp),
-    turb: Number(r.turbidity ?? r.turb),
-
-    // "sim" is used by the UI to show the "Simulated" badge.
+    ph: values[0],
+    temp: values[1],
+    turb: values[2],
     sim: r.source ? r.source === 'simulated' : !!r.sim,
 
     source: r.source || (r.sim ? 'simulated' : 'manual'),
@@ -98,7 +96,21 @@ const mapReading = (r) => {
   };
 };
 
+function chronological(a, b) {
+  return a.t - b.t || (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0)
+    || String(a.id).localeCompare(String(b.id));
+}
+
 export function AppProvider({ children }) {
+  const { session, user } = useAuth();
+  const key = JSON.stringify([session?.issuedAt, user?.id, user?.factoryId, user?.role]);
+  return <SessionStore key={key}>{children}</SessionStore>;
+}
+
+function SessionStore({ children }) {
+  const readingRequest = useRef(0);
+  const savedId = useRef(null);
+  useEffect(() => () => { readingRequest.current += 1; }, []);
   const { session, user: authUser } = useAuth();
 
   const [readings, setReadings] = useState([]);
@@ -119,7 +131,7 @@ export function AppProvider({ children }) {
   const aiRefreshRef = useRef(0);
   const aiSessionRef = useRef(null);
 
-  const [alerts, setAlerts] = usePersist('alerts', seedAlerts);
+  const [alerts, setAlerts] = useState(seedAlerts);
   const [users, setUsers] = usePersist('users', seedUsers);
 
   const [settings, setSettings] = usePersist(
@@ -222,6 +234,7 @@ export function AppProvider({ children }) {
       return;
     }
 
+    const seq = ++readingRequest.current;
     setReadingsLoading(true);
     setReadingsError('');
 
@@ -237,17 +250,18 @@ export function AppProvider({ children }) {
       // API returns newest first; the dashboard expects chronological order.
       const mapped = items
         .map(mapReading)
-        .sort((a, b) => a.t - b.t);
+        .filter(Boolean)
+        .sort(chronological);
 
-      setReadings(mapped);
+      if (seq === readingRequest.current) setReadings(mapped);
     } catch (err) {
       const message =
         err.response?.data?.message ||
         'Unable to load water readings from the server.';
 
-      setReadingsError(message);
+      if (seq === readingRequest.current) setReadingsError(message);
     } finally {
-      setReadingsLoading(false);
+      if (seq === readingRequest.current) setReadingsLoading(false);
     }
   }, [session?.token]);
 
@@ -398,11 +412,16 @@ export function AppProvider({ children }) {
 
       const savedReadings = response.data.readings
         .map(mapReading)
-        .sort((a, b) => a.t - b.t);
+        .filter(Boolean)
+        .sort(chronological);
 
+      setReadings(savedReadings);
       const reading = readingId
         ? savedReadings.find((item) => item.id === readingId)
-        : savedReadings.at(-1);
+        : savedReadings.find(item => item.id === savedId.current) ?? savedReadings.at(-1);
+      if (reading && reading.id !== savedReadings.at(-1)?.id && !readingId) {
+        savedId.current = null;
+      }
 
       if (!reading) {
         return fail('No saved water reading is available.');
@@ -615,6 +634,7 @@ export function AppProvider({ children }) {
     source,
     recordedAt,
   }) => {
+    const owner = aiSessionRef.current;
     if (!session?.token) {
       return {
         ok: false,
@@ -642,10 +662,13 @@ export function AppProvider({ children }) {
       }
 
       const response = await API.post('/readings', payload);
+      if (!owner || owner !== aiSessionRef.current) return { ok: false, message: 'Session changed.' };
       const saved = response.data?.reading;
+      savedId.current = saved?._id ?? null;
 
       // Refresh from backend so the dashboard shows the confirmed stored data.
       await fetchReadings();
+      if (owner !== aiSessionRef.current) return { ok: false, message: 'Session changed.' };
 
       // Run local AI detection on the updated reading set (demo feature).
       // We do it after refresh by using the saved reading in a best-effort way.
@@ -771,6 +794,11 @@ export function AppProvider({ children }) {
         resetDemo,
 
         // Backend AI integration.
+        backendAlerts: canViewAI && aiSessionRef.current?.key === aiSessionKey
+          ? aiAlerts.map(a => ({
+            ...a, parameter: a.parameters.join(', ') || 'ML',
+            issue: a.explanation, status: a.isAnomaly ? 'Outlier' : 'Inlier',
+          })) : [],
         aiHistory:
           canViewAI && aiSessionRef.current?.key === aiSessionKey
             ? aiHistory
