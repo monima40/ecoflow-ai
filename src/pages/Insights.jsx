@@ -25,6 +25,7 @@ import {
   cx,
 } from '../components/ui';
 
+import AlertSummary from '../components/AlertSummary';
 import AlertModal from '../components/AlertModal';
 
 // Format the raw Isolation Forest decision_function score.
@@ -55,7 +56,7 @@ function formatTime(timestamp) {
 
 // Backend records are read-only.
 // They do not use the local demo alert management system.
-function AIRecordsTable({ records, onSelect, emptyText }) {
+function AIRecordsTable({ records, onSelect, emptyText, alerts = false }) {
   if (!records.length) {
     return <Empty text={emptyText} />;
   }
@@ -71,6 +72,7 @@ function AIRecordsTable({ records, onSelect, emptyText }) {
               'Raw ML score',
               'Source',
               'Time',
+              ...(alerts ? ['Investigation'] : []),
               'Details',
             ].map((heading) => (
               <th key={heading}>{heading}</th>
@@ -107,13 +109,14 @@ function AIRecordsTable({ records, onSelect, emptyText }) {
                 {formatTime(record.t)}
               </td>
 
+              {alerts && <td>{record.workflow?.status || 'Unavailable'}</td>}
               <td>
                 <button
                   type="button"
                   onClick={() => onSelect(record.id)}
                   className="text-sm font-medium text-teal-700 hover:underline"
                 >
-                  View details
+                  {alerts ? 'Investigate' : 'View details'}
                 </button>
               </td>
             </tr>
@@ -139,7 +142,8 @@ function BackendAISection() {
     runMLAnalysis,
   } = useApp();
 
-  const [query] = useSearchParams();
+  const [query, setQuery] = useSearchParams();
+  const incident = query.get('incident');
   const [selectedId, setSelectedId] = useState(query.get('ai'));
   useEffect(() => setSelectedId(query.get('ai')), [query]);
   const [riskFilter, setRiskFilter] = useState('All');
@@ -497,15 +501,15 @@ function BackendAISection() {
 
           <p className="text-xs text-slate-500">
             Showing up to 100 latest backend alerts.
-            These records are read-only. Acknowledgement,
-            resolution and notes are not supported by the
-            current backend AI API.
+            Investigation status is separate from ML classification.
           </p>
         </div>
 
-        <AIRecordsTable
+        <AlertSummary />
+        {incident && <AlertModal key={incident} incident={incident} onClose={() => setQuery({})} />}
+        <AIRecordsTable alerts
           records={filteredAlerts}
-          onSelect={setSelectedId}
+          onSelect={id => setQuery({ incident: id })}
           emptyText={
             aiLoading
               ? 'Loading backend alerts...'

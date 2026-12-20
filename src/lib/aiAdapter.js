@@ -10,6 +10,7 @@ export function adaptAIRecord(record) {
 
     return {
       id: record.id,
+      workflow: record.workflow,
       readingId: record.readingId ?? null,
 
       t: Number.isFinite(timestamp)

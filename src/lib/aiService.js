@@ -38,6 +38,7 @@ export function normalizePrediction(data) {
     temperature: result.temperature ?? null,
     turbidity: result.turbidity ?? null,
     analyzedBy: result.analyzedBy ?? null,
+    workflow: result.workflow,
     isAnomaly,
     anomalyScore,
     severity:
@@ -151,6 +152,8 @@ async function fetchAIRecords(
     return {
       ok: true,
       records,
+      totals: data.totals,
+      outstanding: data.outstanding?.map(analysis => normalizePrediction({ success: true, analysis })),
       total: data.total,
       page: data.page,
       limit: data.limit,

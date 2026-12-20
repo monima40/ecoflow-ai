@@ -1,6 +1,12 @@
 import {useState} from 'react';import {Info} from 'lucide-react';
 import {Modal,Badge,Btn} from './ui';import {useApp} from '../store';import {fmt,PARAMS,KEYS} from '../lib/engine';
-export default function AlertModal({alert:a,onClose}){
+import Investigation from './Investigation';
+
+export default function AlertModal(props) {
+  return props.incident ? <Investigation {...props} /> : <DemoAlert {...props} />;
+}
+
+function DemoAlert({alert:a,onClose}){
  const {updateAlert,can,user,toast}=useApp();const [note,setNote]=useState('');
  const addNote=()=>{if(!note.trim())return;updateAlert(a.id,x=>({notes:[...x.notes,{t:Date.now(),by:user.name,text:note.trim()}]}));setNote('');toast('Investigation note added.')};
  const set=(status,msg)=>{updateAlert(a.id,{status,[status.toLowerCase()+'By']:user.name});toast(a.id+' '+msg)};

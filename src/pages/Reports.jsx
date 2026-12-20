@@ -4,6 +4,7 @@ import {useApp} from '../store';import {KEYS,PARAMS,statusOf,worst,fmt,download}
 import {Card,Badge,Btn,Skeleton,useReady,Empty,SimTag,cx} from '../components/ui';import TrendChart from '../components/TrendChart';
 const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const keyOf=(t,per)=>{const d=new Date(t);if(per==='monthly')return day(d).slice(0,7);if(per==='weekly'){const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return 'Wk '+day(x)}return day(d)};
+import AlertSummary from '../components/AlertSummary';
 export default function Reports(){
  const {readings,readingsLoading,readingsError,fetchReadings,backendAlerts:alerts,settings}=useApp(),ready=useReady(),cfg=settings.ai,[per,setPer]=useState('daily'),
   [from,setFrom]=useState(day(new Date(Date.now()-30*864e5))),[to,setTo]=useState(day(new Date()));
@@ -14,8 +15,9 @@ export default function Reports(){
  if(readingsLoading && readings.length===0) return <Card className="p-5"><p className="text-sm text-slate-500">Loading readings from the server...</p></Card>;
  if(readingsError && readings.length===0) return <Card className="p-5"><p className="text-sm text-red-700">{readingsError}</p><Btn v="secondary" className="mt-3" onClick={fetchReadings}>Try again</Btn></Card>;
  const al=alerts.filter(a=>a.t>=f&&a.t<t),stat=['Critical','Warning','Normal'].map(s=>({s,n:al.filter(a=>a.severity===s).length}));
- const exportCsv=()=>download('ecoflow-ai-'+per+'-report.csv',[['FACTORY READINGS - not verified compliance results'],['Period','Readings','Avg pH','Avg temp C','Avg turbidity NTU','Readings outside configured range'],...buckets.map(b=>[b.label,b.n,b.ph,b.temp,b.turb,b.out]),[],['Alert ID','Time','Parameter','Severity','Status'],...al.map(a=>[a.id,fmt(a.t),a.parameter,a.severity,a.status])]);
+ const exportCsv=()=>download('ecoflow-ai-'+per+'-report.csv',[['FACTORY READINGS - not verified compliance results'],['Period','Readings','Avg pH','Avg temp C','Avg turbidity NTU','Readings outside configured range'],...buckets.map(b=>[b.label,b.n,b.ph,b.temp,b.turb,b.out]),[],['Alert ID','Time','Parameter','Severity','Investigation status'],...al.map(a=>[a.id,fmt(a.t),a.parameter,a.severity,a.status])]);
  return <div className="space-y-6">
+  <AlertSummary />
   <Card className="p-4 flex flex-wrap items-end gap-3 justify-between"><div className="flex flex-wrap gap-3 items-end">
    <div className="flex rounded-lg border border-slate-300 overflow-hidden">{['daily','weekly','monthly'].map(p=><button key={p} onClick={()=>setPer(p)} className={cx('px-4 py-2 text-sm capitalize',per===p?'bg-navy-900 text-white':'bg-white')}>{p}</button>)}</div>
    <label className="text-xs text-slate-500">From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label className="text-xs text-slate-500">To<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>

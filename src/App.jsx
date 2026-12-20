@@ -84,7 +84,7 @@ const ROLE_ACCESS = {
 };
 
 export default function App() {
-  const { settings, backendAlerts: alerts, toasts } = useApp();
+  const { settings, outstanding, alertTotals, aiError, toasts } = useApp();
   const { user } = useAuth();
 
   const role = user?.role;
@@ -115,7 +115,8 @@ export default function App() {
       ? 'Account & Profile'
       : 'Overview';
 
-  const active = alerts;
+  const active = outstanding;
+  const pendingCount = alertTotals ? alertTotals.Open + alertTotals.Acknowledged : null;
 
   return (
     <div className="flex h-[100dvh] min-h-0 overflow-hidden bg-slate-50 text-slate-800">
@@ -242,9 +243,9 @@ export default function App() {
               >
                 <Bell size={19} />
 
-                {active.length > 0 && (
+                {pendingCount > 0 && (
                   <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] grid place-items-center">
-                    {active.length}
+                    {pendingCount}
                   </span>
                 )}
               </button>
@@ -252,18 +253,18 @@ export default function App() {
               {bell && (
                 <div className="absolute right-0 mt-2 w-80 max-w-[85vw] bg-white border border-slate-200 rounded-xl shadow-lg z-30">
                   <p className="px-4 py-3 text-sm font-semibold border-b border-slate-100">
-                    Latest backend alerts (up to 100)
+                    Latest unresolved alerts · {aiError ? "Refresh failed" : pendingCount ?? "Loading"}
                   </p>
 
                   {active.length === 0 ? (
                     <p className="p-4 text-sm text-slate-500">
-                      No backend alerts.
+                      {alertTotals ? 'No unresolved alerts.' : 'Status unavailable.'}
                     </p>
                   ) : (
                     active.slice(0, 5).map(a => (
                       <button
                         key={a.id}
-                        onClick={() => nav('/insights?ai=' + a.id)}
+                        onClick={() => nav('/insights?incident=' + a.id)}
                         className="w-full text-left px-4 py-3 hover:bg-slate-50 border-b border-slate-50"
                       >
                         <div className="flex items-center gap-2">
@@ -273,7 +274,7 @@ export default function App() {
                           </span>
                         </div>
 
-                        <p className="text-sm mt-1">{a.issue}</p>
+                        <p className="text-sm mt-1">{a.workflow?.status} · {a.explanation}</p>
                       </button>
                     ))
                   )}

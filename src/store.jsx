@@ -119,6 +119,7 @@ function SessionStore({ children }) {
 
   // Backend AI state, separate from simulated alerts.
   const [aiHistory, setAIHistory] = useState([]);
+  const [summary, setSummary] = useState(null);
   const [aiAlerts, setAIAlerts] = useState([]);
   const [aiLoading, setAILoading] = useState(false);
   const [aiError, setAIError] = useState('');
@@ -200,6 +201,7 @@ function SessionStore({ children }) {
 
     setAIHistory([]);
     setAIAlerts([]);
+    setSummary(null);
     setLatestAIAnalysis(null);
     setAILoading(false);
     setAIAnalyzing(false);
@@ -330,6 +332,10 @@ function SessionStore({ children }) {
 
       setAIHistory(uniqueHistory);
       setAIAlerts(uniqueAlerts);
+      setSummary(anomalies.totals ? {
+        totals: anomalies.totals,
+        recent: adaptAIAlerts(anomalies.outstanding),
+      } : null);
 
       return {
         ok: true,
@@ -809,10 +815,12 @@ function SessionStore({ children }) {
         resetDemo,
 
         // Backend AI integration.
+        alertTotals: canViewAI ? summary?.totals : null,
+        outstanding: canViewAI ? summary?.recent || [] : [],
         backendAlerts: canViewAI && aiSessionRef.current?.key === aiSessionKey
           ? aiAlerts.map(a => ({
             ...a, parameter: a.parameters.join(', ') || 'ML',
-            issue: a.explanation, status: a.isAnomaly ? 'Outlier' : 'Inlier',
+            issue: a.explanation, status: a.workflow?.status || 'Unavailable',
           })) : [],
         aiHistory:
           canViewAI && aiSessionRef.current?.key === aiSessionKey

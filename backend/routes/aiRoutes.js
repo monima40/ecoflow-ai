@@ -229,6 +229,9 @@ router.post(
   }
 );
 
+const investigations = require('./alertWorkflow');
+investigations.register(router, canViewAI, canAnalyze);
+
 // GET /api/ai/alerts
 // Retrieve alert-worthy analyses for the logged-in user's factory.
 router.get(
@@ -245,23 +248,18 @@ router.get(
         });
       }
 
-      const filter = {
-        factoryId: req.user.factoryId,
-        $or: [
-          { isAnomaly: true },
-          { severity: { $in: ["Warning", "Critical"] } }
-        ]
-      };
+      const filter = investigations.eligible(req.user.factoryId);
 
-      const [alerts, total] = await Promise.all([
+      const [alerts, total, summary] = await Promise.all([
         AIAnalysis.find(filter)
-          .sort({ createdAt: -1 })
+          .sort({ createdAt: -1, _id: -1 })
           .skip((pagination.page - 1) * pagination.limit)
           .limit(pagination.limit)
           .populate("analyzedBy", "name email role")
-          .populate("readingId"),
+          .populate("readingId").lean(),
 
-        AIAnalysis.countDocuments(filter)
+        AIAnalysis.countDocuments(filter),
+        investigations.summary(req.user.factoryId)
       ]);
 
       return res.json({
@@ -269,7 +267,8 @@ router.get(
         total,
         page: pagination.page,
         limit: pagination.limit,
-        alerts
+        ...summary,
+        alerts: await investigations.attach(alerts, req.user.factoryId)
       });
 
     } catch (error) {

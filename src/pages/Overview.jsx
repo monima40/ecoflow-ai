@@ -3,14 +3,16 @@ import {Droplets,Thermometer,Waves,BellRing,Activity,Sparkles} from 'lucide-reac
 import {useApp} from '../store';import {KEYS,PARAMS,statusOf,worst,fmt} from '../lib/engine';
 import {Card,Badge,Btn,StatCard,Tip,Skeleton,useReady,SimTag,Empty} from '../components/ui';import TrendChart from '../components/TrendChart';
 const ICON={ph:Droplets,temp:Thermometer,turb:Waves};
+import AlertSummary from '../components/AlertSummary';
 export default function Overview(){
- const {readings,readingsLoading,readingsError,fetchReadings,backendAlerts:alerts,aiHistory,aiError,settings}=useApp(),nav=useNavigate(),ready=useReady(),[range,setRange]=useState(24),cfg=settings.ai;
+ const {readings,readingsLoading,readingsError,fetchReadings,outstanding:alerts,alertTotals,aiHistory,aiError,settings}=useApp(),nav=useNavigate(),ready=useReady(),[range,setRange]=useState(24),cfg=settings.ai;
  if(!ready)return <Skeleton/>;
  if(readingsLoading && readings.length===0) return <Card className="p-5"><p className="text-sm text-slate-500">Loading readings from the server...</p></Card>;
  if(readingsError && readings.length===0) return <Card className="p-5"><p className="text-sm text-red-700">{readingsError}</p><Btn v="secondary" className="mt-3" onClick={fetchReadings}>Try again</Btn></Card>;
  if(!readings.length) return <Card className="p-5"><Empty text="No water readings found yet. Go to Water Monitoring to add a manual reading or simulate one."/></Card>;
- const last=readings.at(-1),ref=readings.findLast(r=>r.t<=last.t-6*3600000),active=alerts,crit=active.some(a=>a.severity==='Critical');
- const etp=crit?'Action Required':active.length||worst(last,cfg)!=='Normal'?'Attention Required':'Normal',ai=aiHistory.find(a=>!a.isMock);
+ const last=readings.at(-1),ref=readings.findLast(r=>r.t<=last.t-6*3600000),pending=alertTotals ? alertTotals.Open+alertTotals.Acknowledged : null;
+ const crit=alertTotals?.criticalUnresolved>0 || worst(last,cfg)==='Critical';
+ const etp=crit?'Action Required':pending||worst(last,cfg)!=='Normal'?'Attention Required':aiError||!alertTotals?'Unknown':'Normal',ai=aiHistory.find(a=>!a.isMock);
  const rows=[['Inlet monitoring',settings.sensors.inlet],['Treatment process',settings.sensors.process],['Outlet monitoring',settings.sensors.outlet]];
  
  const parameterStatuses = KEYS.map(k => ({
@@ -183,21 +185,22 @@ const scoreColor =
     {/* Active Alerts */}
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
       <p className="text-sm text-slate-500">
-        Backend alerts (latest 100)
+        Unresolved alerts
       </p>
 
       <p className="mt-3 text-3xl font-bold text-navy-900">
-        {active.length}
+        {pending ?? '—'}
       </p>
 
       <p className="mt-1 text-xs text-slate-500">
-        Up to 100 recent alerts
+        Open and acknowledged
       </p>
     </div>
 
   </div>
 </Card>
 
+  <AlertSummary/>
   <div className="flex flex-wrap items-end justify-between gap-3">
    <div><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-800">Plant operations</p><p className="mt-1 text-sm text-slate-500">A clear view of current treatment performance and alerts.</p></div>
    <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800"><span className="h-1.5 w-1.5 rounded-full bg-amber-500"/>{last.source === 'simulated' ? 'Simulated reading' : last.source === 'sensor' ? 'Sensor-labelled reading' : 'Manual entry'}</span>
@@ -205,7 +208,7 @@ const scoreColor =
   </div>
   <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-5">
    {KEYS.map(k=>{const d=ref?last[k]-ref[k]:undefined;return <StatCard key={k} icon={ICON[k]} label={PARAMS[k].label} tip={PARAMS[k].tip} value={last[k]} unit={PARAMS[k].unit} status={statusOf(k,last[k],cfg)} trend={d} sub={ref?(d>=0?'+':'')+d.toFixed(1)+' vs '+fmt(ref.t)+' ('+((last.t-ref.t)/3600000).toFixed(1)+' h ago)':'No baseline at least 6 h earlier'}/>})}
-   <StatCard icon={BellRing} label="Backend alerts (latest 100)" value={active.length} status={crit?'Critical':active.length?'Warning':'Normal'} sub="Latest 100 records"/>
+   <StatCard icon={BellRing} label="Critical unresolved" value={alertTotals?.criticalUnresolved ?? '—'} status={alertTotals?.criticalUnresolved?'Critical':alertTotals?'Normal':'Warning'} sub="All factory alerts"/>
    <StatCard icon={Activity} label="Overall ETP Status" tip="ETP = Effluent Treatment Plant, which treats factory wastewater." value={<span className="text-lg">{etp}</span>} status={crit?'Critical':etp==='Normal'?'Normal':'Warning'} sub="Based on readings & alerts"/>
   </div>
   <div className="grid lg:grid-cols-3 gap-6">
@@ -221,10 +224,10 @@ const scoreColor =
     <p className="mt-4 text-[11px] leading-5 text-slate-300">Latest saved ML result, including normal readings. Scores are raw model outputs.</p></div>
   </div>
   <div className="grid lg:grid-cols-3 gap-6">
-   <Card className="min-w-0 overflow-hidden lg:col-span-2"><div className="p-5 pb-3"><h2 className="font-semibold text-navy-900">Recent alerts</h2><p className="mt-1 text-xs text-slate-500">Review and follow up on the latest system findings.</p></div>
-    {alerts.length===0?<Empty text="No alerts yet."/>:<div className="overflow-x-auto"><table className="w-full"><thead><tr>{['ID','Parameter','Detected issue','Severity','Time','ML classification',''].map(h=><th key={h}>{h}</th>)}</tr></thead>
-     <tbody>{alerts.slice(0,5).map(a=><tr key={a.id}><td className="font-medium">{a.id}</td><td>{a.parameter}</td><td className="min-w-48">{a.issue}</td><td><Badge v={a.severity}/></td><td className="whitespace-nowrap">{fmt(a.t)}</td><td><Badge v={a.status}/></td>
-      <td><Btn v="secondary" className="!py-1" onClick={()=>nav('/insights?ai='+a.id)}>Review</Btn></td></tr>)}</tbody></table></div>}</Card>
+   <Card className="min-w-0 overflow-hidden lg:col-span-2"><div className="p-5 pb-3"><h2 className="font-semibold text-navy-900">Recent unresolved alerts</h2><p className="mt-1 text-xs text-slate-500">Review and follow up on the latest system findings.</p></div>
+    {alerts.length===0?<Empty text="No unresolved alerts loaded."/>:<div className="overflow-x-auto"><table className="w-full"><thead><tr>{['ID','Parameter','Detected issue','Severity','Time','ML classification','Investigation',''].map(h=><th key={h}>{h}</th>)}</tr></thead>
+     <tbody>{alerts.slice(0,5).map(a=><tr key={a.id}><td className="font-medium">{a.id}</td><td>{a.parameters.join(', ') || 'ML'}</td><td className="min-w-48">{a.explanation}</td><td><Badge v={a.severity}/></td><td className="whitespace-nowrap">{fmt(a.t)}</td><td>{a.isAnomaly?'Outlier':'Inlier'}</td><td><Badge v={a.workflow.status}/></td>
+      <td><Btn v="secondary" className="!py-1" onClick={()=>nav('/insights?incident='+a.id)}>Review</Btn></td></tr>)}</tbody></table></div>}</Card>
    <Card className="p-5"><h2 className="font-semibold text-navy-900 mb-1">ETP system status</h2><p className="text-xs text-slate-500">Operational state of configured monitoring points.</p>
     <ul className="mt-3 divide-y divide-slate-100">{rows.map(([l,on])=><li key={l} className="flex justify-between py-3 text-sm"><span>{l}</span><Badge v={on?(l==='Treatment process'?worst(last,cfg):'Normal'):'Warning'}>{on?(l==='Treatment process'&&worst(last,cfg)!=='Normal'?'Needs review':'Online'):'Offline'}</Badge></li>)}
      <li className="flex justify-between py-3 text-sm"><span>Sensor connectivity</span><Badge tone="slate">Simulated</Badge></li></ul>
