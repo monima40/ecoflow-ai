@@ -11,10 +11,12 @@ const Receipt = mongoose.model('DemoSubscription', new mongoose.Schema({
   factoryId: mongoose.Schema.Types.ObjectId, purchasedBy: mongoose.Schema.Types.ObjectId,
   plan: String, amountBDT: Number, reference: String, start: Date, expiry: Date
 }));
+const sandbox = require('./sandboxPayments');
+router.use('/sandbox', sandbox.router(plans));
 router.use(protect);
 router.get('/', async (req, res) => {
   const history = await Receipt.find({ factoryId: req.user.factoryId }).sort({ start: -1, _id: -1 }).limit(10);
-  res.json({ plans, history, active: Boolean(history[0] && history[0].expiry > new Date()) });
+  res.json({ sandbox: sandbox.enabled(), plans, history, active: Boolean(history[0] && history[0].expiry > new Date()) });
 });
 router.post('/', authorize('System Administrator'), async (req, res) => {
   const plan = plans.find(p => p.id === req.body?.plan);
