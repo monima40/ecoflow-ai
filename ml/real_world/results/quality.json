@@ -1,0 +1,137 @@
+{
+  "training_ranges": {
+    "ph": {
+      "min": 6.72,
+      "max": 7.72
+    },
+    "temperature": {
+      "min": 21.72,
+      "max": 31.01
+    },
+    "turbidity": {
+      "min": 2.76,
+      "max": 18.61
+    }
+  },
+  "pond": {
+    "rows": 2153,
+    "missing_or_unparseable": {
+      "ph": 0,
+      "temperature": 0,
+      "turbidity": 0
+    },
+    "full_duplicates": 0,
+    "invalid": 0,
+    "repeated_triples": 0,
+    "overlap": 0,
+    "retained": 2153,
+    "distribution": {
+      "ph": {
+        "count": 2153.0,
+        "mean": 7.556,
+        "std": 1.5426,
+        "min": 4.51,
+        "25%": 6.21,
+        "50%": 7.57,
+        "75%": 8.89,
+        "max": 10.5
+      },
+      "temperature": {
+        "count": 2153.0,
+        "mean": 27.4365,
+        "std": 5.1931,
+        "min": 15.0,
+        "25%": 23.85,
+        "50%": 27.53,
+        "75%": 31.41,
+        "max": 37.99
+      },
+      "turbidity": {
+        "count": 2153.0,
+        "mean": 101.353,
+        "std": 138.438,
+        "min": 1.02,
+        "25%": 21.41,
+        "50%": 41.48,
+        "75%": 113.93,
+        "max": 598.68
+      }
+    },
+    "outside_training_range": {
+      "ph": 1810,
+      "temperature": 904,
+      "turbidity": 1728
+    },
+    "near_zero_abs_001": 193,
+    "flags": 1544,
+    "threshold_by_flag": {
+      "false": {
+        "CRITICAL": 0,
+        "NORMAL": 530,
+        "WARNING": 79
+      },
+      "true": {
+        "CRITICAL": 845,
+        "NORMAL": 109,
+        "WARNING": 590
+      }
+    }
+  },
+  "lake": {
+    "rows": 4514,
+    "missing_or_unparseable": {
+      "ph": 0,
+      "temperature": 0,
+      "turbidity": 0
+    },
+    "full_duplicates": 0,
+    "invalid": 0,
+    "repeated_triples": 1092,
+    "overlap": 0,
+    "retained": 3422,
+    "distribution": {
+      "ph": {
+        "count": 3422.0,
+        "mean": 10.1939,
+        "std": 0.0424,
+        "min": 10.12,
+        "25%": 10.16,
+        "50%": 10.19,
+        "75%": 10.23,
+        "max": 10.27
+      },
+      "temperature": {
+        "count": 3422.0,
+        "mean": 24.8611,
+        "std": 0.1451,
+        "min": 24.576,
+        "25%": 24.745,
+        "50%": 24.844,
+        "75%": 24.9548,
+        "max": 25.204
+      },
+      "turbidity": {
+        "count": 3422.0,
+        "mean": 0.7932,
+        "std": 0.0381,
+        "min": 0.7,
+        "25%": 0.77,
+        "50%": 0.79,
+        "75%": 0.82,
+        "max": 0.93
+      }
+    },
+    "outside_training_range": {
+      "ph": 3422,
+      "temperature": 0,
+      "turbidity": 3422
+    },
+    "near_zero_abs_001": 0,
+    "flags": 3422,
+    "threshold_by_flag": {
+      "true": {
+        "CRITICAL": 3422
+      }
+    }
+  }
+}
