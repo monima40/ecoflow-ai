@@ -161,15 +161,11 @@ Earlier warnings and clearer handovers could help teams act sooner. A pilot must
 | Resend API | Password recovery integration. Expiring single-use links and session invalidation were tested in isolation. External inbox delivery remains unverified. |
 | SSLCOMMERZ API | Optional sandbox integration with controlled tests. Provider verification is pending. Live collection is disabled. |
 
-## AI-assisted development disclosure
+## AI-assisted development
 
-| Tool | Purpose | Contribution to EcoFlow AI |
-|---|---|---|
-| ChatGPT | Planning and communication | Helped structure requirements, explain findings and prepare documentation |
-| OpenCode | Coding and integration assistance | Supported backend and ML integration work and test preparation |
-| OpenAI Codex | Engineering and verification | Assisted implementation, debugging, browser tests, evaluation review and documentation |
+Our team used **ChatGPT** to organize requirements and draft documentation, **OpenCode** to help integrate the backend and ML service and prepare tests, and **OpenAI Codex** to implement features, debug code, run browser tests and review evaluation results.
 
-The team is responsible for the final code and results. Project scripts generate the synthetic scenarios. The architecture diagram uses Mermaid. No generated product screenshots are presented here. Any fully AI-generated competition imagery or video requires a visible label or watermark.
+We independently trained the Isolation Forest model that detects anomalies in water readings. These development tools play no role in live predictions.
 
 ## Team Innovex
 
