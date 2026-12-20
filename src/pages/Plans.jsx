@@ -51,11 +51,16 @@ export default function Plans() {
     finally { setBusy(false); }
   }
   return <section className="space-y-5">
-    <h2 className="text-xl font-semibold">Subscription ? {user.factoryName}</h2>
+    <h2 className="text-xl font-semibold">Subscription — {user.factoryName}</h2>
     <p>Hackathon pricing. All payments are simulated. No money moves, no recurring charges and no enforced limits. Demo access stays open.</p>
+    {user.role !== 'System Administrator' && (
+      <p className="rounded-xl bg-sky-50 p-4 text-sm text-sky-900">
+        You can review plans and factory receipts. Only your System Administrator can select a plan or confirm checkout.
+      </p>
+    )}
     <p role="status">{message}</p>
     {data && <>
-      <b>{data.active ? 'Active demo ? ' + data.history[0].plan : data.history.length ? 'Expired demo' : 'No demo plan selected'}</b>
+      <b>{data.active ? 'Active demo · ' + data.history[0].plan : data.history.length ? 'Expired demo' : 'No demo plan selected'}</b>
       <div className="grid lg:grid-cols-3 gap-4">{data.plans.map(plan =>
         <Card key={plan.id} className="p-5 space-y-4">
           <h3 className="font-semibold">{plan.name}</h3>
@@ -83,9 +88,9 @@ export default function Plans() {
             : <Btn disabled={busy} onClick={() => gateway('/' + x._id + '/check', {})}>Check status</Btn>}
         </div>)}
       </Card>}
-      <h3>Recent simulated receipts ? start and expiry</h3>
+      <h3>Recent simulated receipts — start and expiry</h3>
       {data.history.map(x => <Card key={x._id} className="p-4 break-words">
-        {x.plan} ? BDT {x.amountBDT} ? {new Date(x.start).toLocaleDateString()} to {new Date(x.expiry).toLocaleDateString()} ? {x.reference}
+        {x.plan} · BDT {x.amountBDT} · {new Date(x.start).toLocaleDateString()} to {new Date(x.expiry).toLocaleDateString()} · {x.reference}
       </Card>)}
     </>}
   </section>;

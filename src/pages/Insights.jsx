@@ -158,8 +158,7 @@ function BackendAISection() {
 
   const focus =
     selectedRecord ||
-    latestAIAnalysis ||
-    aiHistory[0] ||
+    aiHistory[0] || latestAIAnalysis ||
     null;
 
   const filteredAlerts = aiAlerts.filter(
@@ -172,7 +171,7 @@ function BackendAISection() {
     const result = await runMLAnalysis();
 
     if (result.ok) {
-      setSelectedId(null);
+      setSelectedId(result.analysis?.id ?? null);
     }
   };
 
@@ -301,7 +300,7 @@ function BackendAISection() {
         ) : (
           <div className="mt-5 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="sky">Backend prediction</Badge>
+              <Badge tone="sky">{focus.id === aiHistory[0]?.id ? 'Latest saved analysis' : 'Selected analysis'}</Badge>
 
               <span className="text-xs text-slate-500">
                 Analyzed {formatTime(focus.t)}
@@ -555,6 +554,11 @@ export default function Insights() {
     <div className="space-y-6">
       <BackendAISection />
 
+      <details className="space-y-5">
+        <summary className="cursor-pointer font-semibold text-teal-800">
+          Optional rule-based demonstration · browser session only
+        </summary>
+
       <div className="border-t border-slate-200 pt-6">
         <h2 className="text-lg font-semibold text-navy-900">
           Simulated AI demonstration
@@ -775,7 +779,7 @@ export default function Insights() {
 
           <p className="text-xs text-slate-500">
             Demo acknowledgement, resolution and notes are
-            stored locally in this browser, not in MongoDB.
+            temporary and disappear on reload. They do not change backend alerts.
           </p>
         </div>
 
@@ -844,6 +848,7 @@ export default function Insights() {
           onClose={closeAlert}
         />
       )}
+      </details>
     </div>
   );
 }

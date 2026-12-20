@@ -30,7 +30,7 @@ export default function Recovery({ reset }) {
     } finally { setBusy(false); }
   }
   return <main className="max-w-md mx-auto mt-16 p-6 rounded-xl bg-white shadow">
-    <h1 className="font-bold text-xl">EcoFlow AI ? Password recovery</h1>
+    <h1 className="font-bold text-xl">EcoFlow AI — Password recovery</h1>
     <form className="space-y-4 my-5" onSubmit={submit}>
       <label>{reset ? 'New password (12 characters minimum)' : 'Account email'}
         <input required name="valueInput" type={reset ? 'password' : 'email'}

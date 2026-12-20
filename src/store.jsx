@@ -630,6 +630,10 @@ function SessionStore({ children }) {
 
   // Existing simulated rule-based detection.
   const runAnalysis = () => {
+    if (readings.length < 13) {
+      toast('Insufficient history. The rule demo needs 13 readings.', 'warn');
+      return null;
+    }
     const f = detect(readings, settings.ai);
 
     if (!f) {
