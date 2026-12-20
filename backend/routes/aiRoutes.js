@@ -297,9 +297,7 @@ router.get(
         });
       }
 
-      const filter = {
-        factoryId: req.user.factoryId
-      };
+      const filter = investigations.operational(req.user.factoryId);
 
       const [analyses, total] = await Promise.all([
         AIAnalysis.find(filter)

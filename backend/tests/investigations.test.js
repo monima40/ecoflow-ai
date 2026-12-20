@@ -78,6 +78,23 @@ test('stage monitoring and investigations', { skip: process.env.ECOFLOW_TEST_FIX
     severity: 'Critical', anomalyScore: 0.0814, explanation: 'Test-owned incident' };
   const alert = await A.create(info);
   const normal = await A.create({ ...info, severity: 'Normal', ph: 7 });
+  await t.test('explicit historical mocks stay stored but outside operations', async () => {
+    const mock = await A.create({ ...info, isAnomaly: true, anomalyScore: 0.92,
+      explanation: 'Mock anomaly for backend test.' });
+    await A.create({ ...info, anomalyScore: 0,
+      explanation: 'Temporary mock prediction. ML model integration pending.' });
+    const zero = await A.create({ ...info, severity: 'Normal', anomalyScore: 0 });
+    const history = await req(0, 'ai/history');
+    assert.equal(history.total, 3);
+    assert(history.analyses.some(x => x._id === zero.id));
+    const alerts = await req(0, 'ai/alerts');
+    assert.equal(alerts.total, 1);
+    assert.equal(alerts.totals.Open, 1);
+    assert.deepEqual(alerts.outstanding.map(x => x._id), [alert.id]);
+    await req(0, 'ai/alerts/' + mock.id, 'GET', null, 404);
+    await req(0, 'ai/alerts/' + mock.id + '/acknowledge', 'PATCH', {}, 404);
+    assert.equal(await A.countDocuments({ factoryId: f }), 5);
+  });
   const list = 'ai/alerts', path = list + '/' + alert.id;
   await t.test('virtual Open, eligibility, authorization and cross-factory rejection', async () => {
     await req(-1, path, 'GET', null, 401);

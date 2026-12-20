@@ -3,8 +3,15 @@ const AI = require('../models/AIAnalysis');
 const Workflow = require('../models/AlertWorkflow');
 const { protect, authorize } = require('../middleware/auth');
 
-const eligible = factoryId => ({
+// Reserve the two explicit historical test signatures. Scores, dates and
+// simulated input sources are never evidence of a mock prediction.
+const operational = factoryId => ({
   factoryId,
+  explanation: { $not: /^(?:Temporary mock prediction\. ML model integration|Mock anomaly for backend test\.$)/i }
+});
+
+const eligible = factoryId => ({
+  ...operational(factoryId),
   $or: [{ isAnomaly: true }, { severity: { $in: ['Warning', 'Critical'] } }]
 });
 
@@ -110,4 +117,4 @@ function register(router, viewers, investigators) {
     res.status(500).json({ message: 'Investigation unavailable. Check history before retrying.' });
   });
 }
-module.exports = { eligible, attach, summary, register };
+module.exports = { operational, eligible, attach, summary, register };
