@@ -127,13 +127,13 @@ A System Administrator creates a factory and a dedicated administrator under **F
 
 EcoFlow AI proposes a B2B subscription for textile, garment, dyeing, finishing and other industrial ETP operators. A factory can start with manual observations and existing staff before investing in sensor integration.
 
-| Proposed plan | Monthly price | Intended value |
-|---|---:|---|
-| Starter | BDT 2,999 | Single-factory monitoring, anomaly detection and basic reports |
-| Professional | BDT 7,999 | Up to five factories, AI alerts and advanced reporting |
-| Enterprise | BDT 14,999 | Multi-factory management and enterprise reporting |
+| Proposed plan | Monthly | Yearly | Intended value |
+|---|---:|---:|---|
+| Starter | BDT 2,999 | BDT 28,790 | Single-factory monitoring, anomaly detection and basic reports |
+| Professional | BDT 7,999 | BDT 76,790 | Up to five factories, AI alerts and advanced reporting |
+| Enterprise | BDT 14,999 | BDT 143,990 | Multi-factory management and enterprise reporting |
 
-**Checkout is simulated.** Administrators can select a plan and view its stored receipt, start and expiry dates. No money moves. Commercial limits are unenforced.
+**Preview mode** costs nothing. Yearly prices save approximately 20% compared with 12 monthly selections, rounded to whole BDT. System Administrators can preview a plan for one calendar month or year. Factory history shows the plan, billing cycle, amount, activation date, expiry and status. No real payments, automatic renewals or commercial limits are active.
 
 Monthly and annual subscriptions could fund hosting, support, security updates and model monitoring. Onboarding, premium analytics, enterprise reports and calibrated sensor integration could provide additional revenue.
 
