@@ -15,6 +15,8 @@ export default function Recovery({ reset }) {
     event.preventDefault();
     const form = event.currentTarget;
     const value = form.elements.valueInput.value;
+    if (busy) return;
+    setMessage('');
     setBusy(true);
     try {
       const result = reset
@@ -35,9 +37,9 @@ export default function Recovery({ reset }) {
           autoComplete={reset ? 'new-password' : 'email'} minLength={reset ? 12 : undefined}/>
       </label>
       <button className="p-3 rounded-lg bg-teal-700 text-white" disabled={busy}>
-        {reset ? 'Reset password' : 'Request reset link'}
+        {busy ? 'Please wait...' : reset ? 'Reset password' : 'Request reset link'}
       </button>
-      <p role="status">{message}</p>
+      <p role="status">{busy ? 'Contacting the service. It may be starting up.' : message}</p>
     </form>
     <Link to="/login">Back to login</Link>
   </main>;

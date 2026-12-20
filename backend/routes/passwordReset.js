@@ -26,8 +26,24 @@ async function deliver(email, transport) {
     resetDigest: digest(token), resetExpires: new Date(Date.now() + 15 * 60 * 1000)
   });
   if (!result.matchedCount) return;
+  try {
+    await sendLink(email, token, transport);
+  } catch (error) {
+    // A failed delivery must not revoke a newer link.
+    await User.updateOne({ email, resetDigest: digest(token) }, {
+      $unset: { resetDigest: 1, resetExpires: 1 }
+    });
+    throw error;
+  }
+}
+
+async function sendLink(email, token, transport) {
   if (transport) return transport(email, token);
+  const { RESET_APP_URL, RESET_EMAIL_FROM, RESEND_API_KEY } = process.env;
   const link = new URL('/reset-password', RESET_APP_URL);
+  if (link.username || link.password || link.origin !== new URL(process.env.CLIENT_URL).origin) {
+    throw new Error('Invalid reset origin');
+  }
   link.hash = token;
   const reply = await fetch('https://api.resend.com/emails', {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000),
