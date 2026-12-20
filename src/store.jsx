@@ -513,6 +513,22 @@ function SessionStore({ children }) {
         return { ok: false, message: 'Session changed.' };
       }
 
+      if (result.uncertain) {
+        // The server may have persisted the POST even if its response was lost.
+        const saved = await refreshAIData();
+        if (!isCurrent()) return { ok: false, message: 'Session changed.' };
+
+        const match = saved.history?.find(item =>
+          String(item.readingId) === String(reading.id) && !item.isMock
+        );
+        if (match) {
+          setLatestAIAnalysis(match);
+          toast('Saved analysis confirmed in history.', 'ok');
+          return { ok: true, reused: true, analysis: match };
+        }
+        return fail('The cloud service timed out or was unavailable. Saving is unconfirmed. Wait and refresh history before submitting again. No automatic retry was made.');
+      }
+
       if (!result.ok) {
         return fail(result.message || 'ML analysis failed.');
       }

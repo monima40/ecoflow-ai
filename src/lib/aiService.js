@@ -80,7 +80,7 @@ export async function analyzeReading(reading) {
     const response = await API.post(
       '/ai/analyze',
       payload,
-      { timeout: 15000 }
+      { timeout: 180000 }
     );
 
     return {
@@ -91,6 +91,8 @@ export async function analyzeReading(reading) {
   } catch (error) {
     return {
       ok: false,
+      uncertain: ['ECONNABORTED', 'ETIMEDOUT', 'ERR_NETWORK'].includes(error.code) ||
+        [502, 503, 504].includes(error.response?.status),
       message:
         error.response?.data?.message ||
         error.message ||
@@ -121,7 +123,6 @@ async function fetchAIRecords(
         page,
         limit: Math.min(limit, 100),
       },
-      timeout: 15000,
     });
 
     const data = response.data;

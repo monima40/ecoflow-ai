@@ -265,20 +265,26 @@ function BackendAISection() {
             role="alert"
             className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
           >
-            <b>ML analysis failed:</b>
+            <b>Analysis status</b>
             <p>{aiAnalysisError}</p>
 
             <p className="mt-1 text-xs">
               No simulated prediction was substituted.
-              Any displayed result is a previous analysis.
+              Check the reading and timestamp of any displayed result.
             </p>
           </div>
         )}
 
+        {aiLoading && !aiAnalyzing && (
+          <p role="status" className="mt-4 text-sm text-teal-800">
+            Loading saved records. The cloud service may be starting.
+          </p>
+        )}
+
         {aiAnalyzing && (
           <div className="mt-4 rounded-lg bg-teal-50 p-3 text-sm text-teal-800">
-            Analyzing the latest saved water reading.
-            Please wait...
+            Analyzing your saved reading. The cloud services may be starting.
+            Please keep this page open. This can take a few minutes.
           </div>
         )}
 

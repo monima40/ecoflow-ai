@@ -11,6 +11,12 @@ const API = axios.create({
   },
 });
 
+// Only requests that can wake Express get a longer startup window.
+const startupRoutes = new Set([
+  '/auth/login', '/auth/me', '/auth/forgot-password', '/auth/reset-password',
+  '/readings', '/ai/history', '/ai/alerts',
+]);
+
 function currentToken() {
   try {
     return JSON.parse(localStorage.getItem(SESSION_KEY) ||
@@ -19,6 +25,9 @@ function currentToken() {
 }
 
 API.interceptors.request.use(config => {
+  if (startupRoutes.has(config.url) && config.timeout === API.defaults.timeout) {
+    config.timeout = 90000;
+  }
   const token = currentToken();
   if (token && !config.headers.Authorization && config.url !== '/auth/login') {
     config.headers.Authorization = 'Bearer ' + token;
