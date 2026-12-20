@@ -341,6 +341,39 @@ The sandbox creates a server-priced BDT transaction, sends test contact fields t
 
 [Study, provenance, quality checks, plots and reproduction](ml/real_world/README.md) cover [a freshwater fishpond](https://doi.org/10.5281/zenodo.19210095) and [Lac Hertel](https://github.com/SandeepManjanna/water_quality_dataset). The frozen model flagged 1,544 of 2,153 pond triples and all 3,422 distinct lake triples. These are exploratory flag counts. Neither source supplies independent industrial anomaly labels. The reviewed [Bangladesh textile ETP series](https://doi.org/10.17632/t48gky2cn7.1) lacks turbidity. Existing synthetic results remain separate. No threshold or statistical result certifies compliance.
 
+## Dashboard and investigation workflow
+
+The dashboard distinguishes four signals. The **Indicative Water Quality Score** averages the latest reading's three configured conditions (Normal 100, Warning 65, Critical 30), rounded to the nearest integer. These are browser settings, independent of the saved backend risk severity. The Isolation Forest score is a raw decision value. Investigation status records staff actions. None establishes compliance. The optional collapsed browser demonstration has temporary notes and uses a local rule engine.
+
+### Monitoring stages
+
+- Send `stage` on `POST /api/readings` as `inlet`, `treatment`, `outlet` or `unspecified`. Omission defaults to unspecified. Existing records without a stage stay unassigned. No backfill is needed.
+- Authenticated `GET /api/readings/latest-by-stage` returns `stages` with a reading or null for each key. Factory, stage, observation time, creation time and ID determine the indexed lookup. Overview marks observations older than 24 hours stale. This is a display convention, independent of equipment connectivity.
+- Monitoring and Reports use the selected stage within the latest 500 factory readings. The six-hour comparison uses a same-stage reading at or before the target time and shows the actual interval. The alert report filters the latest 100 factory alerts by linked stage and analysis date. These views can have incomplete historical coverage.
+- Explicit simulations persist a simulated reading and ask the real predictor to analyze that ID. Normal and recovery inputs use the existing normal generator. Results are determined by the model. The predictor still receives only pH, temperature and turbidity in that order. Industrial performance at each stage is unvalidated.
+
+### Factory-scoped API
+
+All requests require a valid authenticated session. Eligibility is unchanged (ML outlier or Warning/Critical severity). Lists include resolved incidents. Counts are factory-wide across dates and stages. The bell previews up to five unresolved alerts.
+
+| Method and path | Behavior |
+|---|---|
+| GET `/api/ai/alerts` | Existing paginated records plus workflow, totals (Open, Acknowledged, Resolved, criticalUnresolved) and outstanding preview |
+| GET `/api/ai/alerts/:id` | Eligible analysis and workflow including notes and events |
+| PATCH `/api/ai/alerts/:id/acknowledge` | Open → Acknowledged |
+| PATCH `/api/ai/alerts/:id/resolve` | Acknowledged → Resolved |
+| POST `/api/ai/alerts/:id/notes` | Send text (1–1,500 characters) with a unique requestId (UUID). Up to 200 notes before closure. Keep the same ID when reconciling an uncertain request. |
+
+All four roles may read. Operators, supervisors and system administrators may acknowledge and add notes. Only supervisors and system administrators may resolve. Factory Managers have read-only access. Cross-factory and ineligible IDs return 404. Invalid transitions, duplicate writes and notes on resolved incidents return 409. Refresh details after an uncertain outcome. The server supplies the actor and time. No client can edit the original prediction through these routes.
+
+The first authorized write creates an AlertWorkflow with a unique factoryId/analysisId index. Its primary key equals the analysis ID. Until then the alert appears Open. Atomic conditions serialize transitions. Resolution never alters a measurement, classification or saved severity.
+
+### Verification and release
+
+Use an isolated test database with a separate test JWT secret. Run the existing opt-in backend suite with `ECOFLOW_TEST_FIXTURES=yes` and run `node --test tests/stageTrend.test.js` from the repository root. Keep public payment configuration in demo mode.
+
+After approval, verify branch ancestry, apply the additive backend first and confirm the workflow and stage indexes exist. Smoke-test authenticated routes before releasing the Vercel frontend. No ML service change or migration is required. To roll back, restore the previous frontend first, then restore the previous Express revision if necessary. Leave new fields, indexes and workflow records intact. Older software ignores the new state, so investigation controls and labels will be unavailable during rollback.
+
 ## Verified Testing Results
 
 The feature build passed. The backend run reported 16 passing test entries including the 13 existing entries and the new suite with two nested cases. To repeat in an isolated environment, set a test-only `MONGODB_URI` and `JWT_SECRET` in the backend process, set `$env:ECOFLOW_TEST_FIXTURES="yes"` and run `npm test` from `backend`. The tests create disposable accounts and use provider doubles. Sandbox checks cover authorization, altered prices, invalid validation responses, duplicate callbacks, failure, cancellation, receipt persistence and factory isolation. Browser checks used a hosted-checkout double for the sandbox screen. The candidate frontend used real cloud services for login, three ML cases, history, alerts, refresh and interrupted-response recovery. No external merchant or mailbox acceptance is implied.
