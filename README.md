@@ -10,7 +10,22 @@
 
 🚀 **Live Website:** [Visit EcoFlow AI](https://ecoflow-ai.vercel.app/)
 
-> The Vercel website and its JavaScript and CSS assets were reachable during the documentation review. The complete application was verified locally with MongoDB Atlas. Cloud hosting and connectivity for Express and FastAPI remain unverified.
+The live dashboard runs on Vercel and uses two Render services and MongoDB Atlas. No local server is needed for the verified monitoring and AI workflow.
+
+> **First visit after inactivity**
+> Render's free services can take time to start. Keep Insights open while analysis runs. If the result is uncertain, wait and refresh history before submitting again. The dashboard checks for a saved result for that reading and never automatically repeats the analysis POST.
+
+### Cloud services
+
+| Component | Public URL | Configuration |
+|---|---|---|
+| React on Vercel | [Dashboard](https://ecoflow-ai.vercel.app/) | Set `VITE_API_URL` to the Express origin without `/api` and rebuild after changes. |
+| Express on Render | [Backend](https://ecoflow-ai-q0uf.onrender.com/) | Use the Vercel origin for `CLIENT_URL`, the FastAPI origin for `ML_SERVICE_URL` and `120000` for `ML_SERVICE_TIMEOUT_MS`. Keep `MONGODB_URI` and `JWT_SECRET` private. |
+| FastAPI on Render | [ML service](https://ecoflow-ai-ml.onrender.com/) | Start from the repository root so both `ml-service/` and `ml/` are available. |
+
+The browser allows 180 seconds for the analysis POST and 90 seconds per request for readings, AI history, alerts and authentication. Other requests retain the 15-second default. Startup delays and temporary gateway errors can still occur.
+
+**Cloud verification** at [`2e19366`](https://github.com/monima40/ecoflow-ai/commit/2e193667d392950f64c2844fec854126f2259c42) covered browser login, API-created readings, real dashboard predictions, Atlas persistence and page refresh. The three readings produced three saved analyses and two alerts, including a critical pH reading classified as an ML inlier. API checks confirmed Factory Manager analysis denial, factory separation and a simulated Starter receipt. The generic password recovery response was verified. External email delivery still requires a verified sender, provider configuration and an inbox test.
 
 [How it works](#architecture) · [Evaluation](#model-and-evaluation) · [Local setup](#local-setup) · [API](#api-reference) · [Team](#team-contributions)
 
@@ -92,7 +107,7 @@ A future factory pilot could compare these indicators against a baseline. The pr
 
 ## Architecture
 
-The diagram shows the locally verified application flow. The browser calls Express. Only the backend accesses the database and calls FastAPI.
+The diagram shows the verified cloud and local application flow. The browser calls Express. Only the backend accesses the database and calls FastAPI.
 
 ```mermaid
 flowchart TD
@@ -334,7 +349,7 @@ These local checks do not verify external email delivery, real payments or produ
 - Connect physical sensors and introduce automatic polling. Current monitoring relies on saved observations and refreshes.
 - Validate the system with independently labeled field measurements across sites and seasons. Evaluate the combined model and risk engine.
 - Add audited alert follow-up, automated notifications and full history pagination.
-- Verify production hosting and email delivery, introduce shared rate limits and reduce frontend bundle size.
+- Verify external email delivery, introduce shared rate limits and reduce frontend bundle size.
 
 ## Our Vision
 
