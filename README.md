@@ -309,7 +309,41 @@ Express routes below use the `/api` prefix. Protected requests use a Bearer JWT.
 
 For linked analysis, Express verifies `readingId`, `source` and the submitted measurements against the saved factory reading. It forwards `ph`, `temperature` and `turbidity` to FastAPI at `POST /predict`. The saved `analysis` includes `isAnomaly`, `anomalyScore`, `severity`, `parameters` and `explanation`.
 
+## Provider setup and release checks
+
+The public browser talks only to Express. Express alone calls FastAPI, MongoDB Atlas and optional external providers. Do not put credentials in Vite variables, URLs in application logs, source files or screenshots. Keep the existing Vercel domain, GitHub production branch and Render services. No new hosting is required.
+
+| Existing service | Release settings |
+|---|---|
+| [Vercel](https://ecoflow-ai.vercel.app/) | Repository root, Vite build, `dist`. Set `VITE_API_URL=https://ecoflow-ai-q0uf.onrender.com` without an API suffix. Rebuild after changing this variable. |
+| [Express](https://ecoflow-ai-q0uf.onrender.com/) | Render root `backend`, Node 24, `npm ci`, `npm start`, provider port, `HOST=0.0.0.0`, `CLIENT_URL=https://ecoflow-ai.vercel.app`. Preserve the existing private Atlas and JWT settings. Set `ML_SERVICE_URL=https://ecoflow-ai-ml.onrender.com` and `ML_SERVICE_TIMEOUT_MS=120000`. |
+| [FastAPI](https://ecoflow-ai-ml.onrender.com/) | Keep the existing model and environment. If rebuilding, use the repository root, Python 3.12, `python -m pip install -r ml-service/requirements.txt` and `python -m uvicorn api.main:app --app-dir ml-service --host 0.0.0.0 --port $PORT`. |
+
+### Recovery email
+
+1. In [Resend Domains](https://resend.com/domains), add a domain you control, publish the supplied DNS records and wait for verification. Create a sending-only key scoped to that domain in [API Keys](https://resend.com/api-keys).
+2. In Render, open the Express service and edit Environment. Set `RESET_APP_URL` and `CLIENT_URL` to `https://ecoflow-ai.vercel.app`, `RESET_EMAIL_FROM` to a sender mailbox on the verified domain and `RESEND_API_KEY` to the private key. Save and deploy. No key belongs in Vercel.
+3. Request a reset for a dedicated account using an authorized inbox. Confirm receipt, the production origin and the `/reset-password` route. Keep the URL fragment private. Change the password, verify old sessions and credentials fail, then check replay and a separate expired link. A generic HTTP 202 does not establish delivery.
+
+Tests intercepted the Resend HTTP request in memory. They verified the production link, generic response for unknown accounts, send failure cleanup, request limits, expiration, invalid and superseded links, single use, password validation, session revocation and new login. No public token retrieval endpoint exists. A failed send clears only its own digest. External delivery remains unverified. Shared rate limiting and proxy configuration require review before scaling beyond one process.
+
+### Subscription modes
+
+- **Demo** is the default. Keep `PAYMENT_MODE=demo` on the public service. Existing demo receipts remain separate. No money moves.
+- **Sandbox** is optional and unverified against the external gateway. Only an authorized account owner should enable it for a controlled test. Obtain test credentials through the [SSLCOMMERZ sandbox](https://developer.sslcommerz.com/registration/). Follow the [official API guide](https://developer.sslcommerz.com/doc/v4/). In the Render Express environment set `PAYMENT_MODE=sandbox`, `PAYMENT_API_URL=https://ecoflow-ai-q0uf.onrender.com`, `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` using sandbox credentials only. These application variable names map to the provider's `store_id` and `store_passwd`. Leave the existing `CLIENT_URL` unchanged.
+- **Production payments** are disabled. Setting `PAYMENT_MODE=production` does not enable a real gateway. There are no live collection credentials or billing entitlements. Never enter real payment details in the test checkout.
+
+Configure the merchant IPN listener as `https://ecoflow-ai-q0uf.onrender.com/api/subscriptions/sandbox/notify/ipn`. Express supplies the success, failure and cancellation URLs. Sign in as a test factory System Administrator, select a plan and choose the separate sandbox button. Exercise approved test success, failure and cancellation flows. Refresh `/plans`, check the persisted receipt and dates, replay a sandbox notification and verify no second activation. Confirm a second factory cannot view the first receipt. If redirect or IPN delivery is delayed, use **Check status** instead of starting another payment. Restore demo mode after the test.
+
+The sandbox creates a server-priced BDT transaction, sends test contact fields to hosted checkout and stores no payment instruments. Redirects alone never grant access. Express looks up the merchant transaction and validates the provider result, transaction ID, validation ID, amount, currency, plan, factory and risk level. An atomic update makes the successful transaction its own sandbox receipt. Demo access and enforcement of plan limits are unchanged. Unconfirmed transactions may require manual status checks. Disable outbound query-string logging because the provider's validation endpoints use query credentials.
+
+### External water measurements
+
+[Study, provenance, quality checks, plots and reproduction](ml/real_world/README.md) cover [a freshwater fishpond](https://doi.org/10.5281/zenodo.19210095) and [Lac Hertel](https://github.com/SandeepManjanna/water_quality_dataset). The frozen model flagged 1,544 of 2,153 pond triples and all 3,422 distinct lake triples. These are exploratory flag counts. Neither source supplies independent industrial anomaly labels. The reviewed [Bangladesh textile ETP series](https://doi.org/10.17632/t48gky2cn7.1) lacks turbidity. Existing synthetic results remain separate. No threshold or statistical result certifies compliance.
+
 ## Verified Testing Results
+
+The feature build passed. The backend run reported 16 passing test entries including the 13 existing entries and the new suite with two nested cases. To repeat in an isolated environment, set a test-only `MONGODB_URI` and `JWT_SECRET` in the backend process, set `$env:ECOFLOW_TEST_FIXTURES="yes"` and run `npm test` from `backend`. The tests create disposable accounts and use provider doubles. Sandbox checks cover authorization, altered prices, invalid validation responses, duplicate callbacks, failure, cancellation, receipt persistence and factory isolation. Browser checks used a hosted-checkout double for the sandbox screen. The candidate frontend used real cloud services for login, three ML cases, history, alerts, refresh and interrupted-response recovery. No external merchant or mailbox acceptance is implied.
 
 The team verified the following locally for application commit [`73ee3d4`](https://github.com/monima40/ecoflow-ai/commit/73ee3d4045bf149c5eeecc9906c377f754bb32c4).
 
