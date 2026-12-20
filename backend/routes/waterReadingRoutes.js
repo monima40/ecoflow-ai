@@ -3,6 +3,7 @@ const WaterReading = require("../models/WaterReading");
 const { protect, authorize } = require("../middleware/auth");
 
 const router = express.Router();
+const stages = WaterReading.schema.path('stage').enumValues;
 
 const canCreateReading = ["ETP Operator", "ETP Supervisor", "System Administrator"];
 const canViewReadings = [
@@ -27,7 +28,8 @@ const parseNumber = (value) => {
 // Save a new water-quality reading for the logged-in user's factory.
 router.post("/", protect, authorize(...canCreateReading), async (req, res) => {
   try {
-    const { ph, temperature, turbidity, recordedAt, source } = req.body;
+    const { ph, temperature, turbidity, recordedAt, source, stage = 'unspecified' } = req.body;
+    if (!stages.includes(stage)) return res.status(400).json({ message: 'Invalid monitoring stage.' });
 
     if (ph === undefined || temperature === undefined || turbidity === undefined) {
       return res.status(400).json({
@@ -92,6 +94,7 @@ router.post("/", protect, authorize(...canCreateReading), async (req, res) => {
       temperature: temperatureValue,
       turbidity: turbidityValue,
       recordedAt: recordedAtValue,
+      stage,
       source: sourceValue
     });
 
@@ -105,6 +108,18 @@ router.post("/", protect, authorize(...canCreateReading), async (req, res) => {
       message: "Unable to save water reading."
     });
   }
+});
+
+router.get('/latest-by-stage', protect, authorize(...canViewReadings), async (req, res) => {
+  const entries = await Promise.all(stages.map(async stage => {
+    // Equality to null includes legacy documents with no stage.
+    const filter = { factoryId: req.user.factoryId,
+      stage: stage === 'unspecified' ? { $in: [null, 'unspecified'] } : stage };
+    const reading = await WaterReading.findOne(filter)
+      .sort({ recordedAt: -1, createdAt: -1, _id: -1 }).lean();
+    return [stage, reading ? { ...reading, stage } : null];
+  }));
+  res.json({ stages: Object.fromEntries(entries) });
 });
 
 // Get water-quality readings for the logged-in user's factory (newest first).
@@ -166,7 +181,7 @@ router.get("/", protect, authorize(...canViewReadings), async (req, res) => {
     }
 
     const readings = await WaterReading.find(filter)
-      .sort({ recordedAt: -1, createdAt: -1 })
+      .sort({ recordedAt: -1, createdAt: -1, _id: -1 })
       .limit(limitValue)
       .populate("recordedBy", "name email role");
 

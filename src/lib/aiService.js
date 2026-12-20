@@ -39,6 +39,7 @@ export function normalizePrediction(data) {
     turbidity: result.turbidity ?? null,
     analyzedBy: result.analyzedBy ?? null,
     workflow: result.workflow,
+    stage: result.readingId?.stage ?? 'unspecified',
     isAnomaly,
     anomalyScore,
     severity:

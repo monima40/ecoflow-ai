@@ -14,7 +14,7 @@ const API = axios.create({
 // Only requests that can wake Express get a longer startup window.
 const startupRoutes = new Set([
   '/auth/login', '/auth/me', '/auth/forgot-password', '/auth/reset-password',
-  '/readings', '/ai/history', '/ai/alerts',
+  '/readings', '/readings/latest-by-stage', '/ai/history', '/ai/alerts',
 ]);
 
 function currentToken() {

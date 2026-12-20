@@ -42,6 +42,11 @@ const waterReadingSchema = new mongoose.Schema(
       index: true
     },
 
+    stage: {
+      type: String,
+      enum: ['inlet', 'treatment', 'outlet', 'unspecified'],
+      default: 'unspecified'
+    },
     source: {
       type: String,
       enum: ["manual", "simulated", "sensor"],
@@ -50,5 +55,7 @@ const waterReadingSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+waterReadingSchema.index({ factoryId: 1, stage: 1, recordedAt: -1, createdAt: -1, _id: -1 });
 
 module.exports = mongoose.model("WaterReading", waterReadingSchema);

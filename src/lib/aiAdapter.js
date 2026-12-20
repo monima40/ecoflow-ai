@@ -11,6 +11,7 @@ export function adaptAIRecord(record) {
     return {
       id: record.id,
       workflow: record.workflow,
+      stage: record.stage ?? 'unspecified',
       readingId: record.readingId ?? null,
 
       t: Number.isFinite(timestamp)

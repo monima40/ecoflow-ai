@@ -95,7 +95,7 @@ function AIRecordsTable({ records, onSelect, emptyText, alerts = false }) {
 
               <td>
                 <Badge tone="sky">
-                  {record.source || 'Unknown'}
+                  {record.source || 'Unknown'} · {record.stage}
                 </Badge>
 
                 {record.isMock && (
@@ -311,7 +311,7 @@ function BackendAISection() {
               </span>
 
               <Badge tone="sky">
-                Input: {focus.source || 'Unknown'}
+                Input: {focus.source || 'Unknown'} · Stage: {focus.stage}
               </Badge>
             </div>
 

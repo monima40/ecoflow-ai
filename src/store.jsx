@@ -92,6 +92,7 @@ const mapReading = (r) => {
     sim: r.source ? r.source === 'simulated' : !!r.sim,
 
     source: r.source || (r.sim ? 'simulated' : 'manual'),
+    stage: r.stage ?? 'unspecified',
     recordedBy: r.recordedBy || null,
   };
 };
@@ -636,11 +637,12 @@ function SessionStore({ children }) {
 
   // Existing simulated rule-based detection.
   const runAnalysis = () => {
-    if (readings.length < 13) {
-      toast('Insufficient history. The rule demo needs 13 readings.', 'warn');
+    const sameStage = readings.filter(r => r.stage === readings.at(-1)?.stage);
+    if (sameStage.length < 13) {
+      toast('Insufficient history. The rule demo needs 13 readings from the same stage.', 'warn');
       return null;
     }
-    const f = detect(readings, settings.ai);
+    const f = detect(sameStage, settings.ai);
 
     if (!f) {
       toast(
@@ -660,6 +662,7 @@ function SessionStore({ children }) {
     temperature,
     turbidity,
     source,
+    stage = "unspecified",
     recordedAt,
   }) => {
     const owner = aiSessionRef.current;
@@ -683,6 +686,7 @@ function SessionStore({ children }) {
         temperature,
         turbidity,
         source,
+        stage,
       };
 
       if (recordedAt) {
@@ -714,66 +718,23 @@ function SessionStore({ children }) {
     }
   };
 
-  // Simulate a new reading: generate realistic values, save to backend,
-  // then refresh the dashboard from the backend (no localStorage-only readings).
-  const simulateReading = async () => {
-    if (!canCreateReading) {
-      toast(
-        'Your role does not have permission to create readings.',
-        'warn'
-      );
-
-      return {
-        ok: false,
-        message: 'Permission denied.',
-      };
+  // Only an explicit user action creates a simulated input. Use the saved ID for real ML.
+  const simulateReading = async (kind, stage) => {
+    if (!['normal', 'abnormal', 'recovery'].includes(kind) || !canAnalyze || aiRequestRef.current) {
+      return { ok: false, message: 'Simulation unavailable.' };
     }
-
     const now = Date.now();
-    const bad = !readings.length || !readings.at(-1).abn;
-
-    const generated = bad
-      ? abnormalReading(now)
-      : normalReading(now, readings.length);
-
-    const result = await createReading({
-      ph: generated.ph,
-      temperature: generated.temp,
-      turbidity: generated.turb,
-      source: 'simulated',
-      recordedAt: new Date(generated.t).toISOString(),
+    const generated = kind === 'abnormal' ? abnormalReading(now)
+      : normalReading(now, kind === 'recovery' ? 0 : readings.length);
+    const saved = await createReading({
+      ph: generated.ph, temperature: generated.temp, turbidity: generated.turb,
+      stage, source: 'simulated', recordedAt: new Date(now).toISOString(),
     });
-
-    if (!result.ok) {
-      toast(result.message, 'err');
-      return result;
-    }
-
-    // After a successful save, run detection on the latest local view.
-    // We re-fetch happened inside createReading; detection uses current state,
-    // so we also compute against the new reading for immediate feedback.
-    const next = [
-      ...readings,
-      {
-        id: result.reading?.id || 'R' + now,
-        sim: true,
-        ...generated,
-      },
-    ].slice(-2400);
-
-    const f = bad ? detect(next, settings.ai) : null;
-
-    if (f) {
-      saveDetection(f);
-    } else {
-      toast(
-        bad
-          ? 'Reading recorded.'
-          : 'Recovery reading recorded (simulated).'
-      );
-    }
-
-    return { ok: true };
+    if (!saved.ok) return saved;
+    if (!saved.reading?.id) return { ok: false, message: 'Check saved readings before retrying.' };
+    savedId.current = null;
+    const result = await runMLAnalysis(saved.reading.id);
+    return result.ok ? result : { ok: false, message: 'Simulated input saved. ' + result.message };
   };
 
   const resetDemo = () => {

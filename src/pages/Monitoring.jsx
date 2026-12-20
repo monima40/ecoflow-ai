@@ -23,9 +23,12 @@ const initialManual = () => ({
   recordedAt: toLocalDateTimeInput(),
 });
 
+import { StageSelect } from '../components/StageFlow';
+
 export default function Monitoring() {
   const {
-    readings,
+    readings: allReadings,
+    aiAnalyzing,
     readingsLoading,
     readingsError,
     fetchReadings,
@@ -49,6 +52,8 @@ export default function Monitoring() {
   const [simulating, setSimulating] = useState(false);
   const [formMessage, setFormMessage] = useState(null); // { type: 'ok'|'err', text }
 
+  const [stage, setStage] = useState('unspecified');
+  const readings = allReadings.filter(r => r.stage === stage);
   const last = readings.at(-1);
 
   const rows = useMemo(() => {
@@ -64,12 +69,14 @@ export default function Monitoring() {
 
   const canCreate = canCreateReading;
 
-  const handleSimulate = async () => {
+  const handleSimulate = async kind => {
     if (simulating) return;
     setFormMessage(null);
     setSimulating(true);
     try {
-      const result = await simulateReading();
+      setFormMessage(null);
+      const result = await simulateReading(kind, stage);
+      if (result?.ok) setFormMessage({ type: 'ok', text: 'Simulated input saved and analyzed. See AI Insights.' });
       // simulateReading already shows toast messages; we keep button feedback here.
       if (result?.ok === false && result.message) {
         setFormMessage({ type: 'err', text: result.message });
@@ -120,6 +127,7 @@ export default function Monitoring() {
         temperature: Number(manual.temperature),
         turbidity: Number(manual.turbidity),
         source: 'manual',
+        stage,
         recordedAt: manual.recordedAt ? new Date(manual.recordedAt).toISOString() : undefined,
       });
 
@@ -144,7 +152,7 @@ export default function Monitoring() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm text-slate-500">Live view of ETP water-quality readings stored in the database.</p>
+          <p className="text-sm text-slate-500">Manual entry, simulation, chart and history use the selected stage. Showing up to 500 recent factory readings.</p>
           <p className="mt-1 text-xs text-slate-500">
             Signed in as <span className="font-medium text-slate-700">{user?.name || 'User'}</span>
             {user?.role ? <span className="text-slate-400"> · {user.role}</span> : null}
@@ -154,12 +162,17 @@ export default function Monitoring() {
           <Btn v="secondary" onClick={fetchReadings} disabled={readingsLoading}>
             {readingsLoading ? 'Refreshing...' : 'Refresh'}
           </Btn>
-          <Btn onClick={handleSimulate} disabled={!canCreate || simulating || readingsLoading}>
-            <Zap size={16} />
-            {simulating ? 'Simulating...' : 'Simulate New Reading'}
-          </Btn>
+          <StageSelect value={stage} onChange={setStage} disabled={manualSaving || simulating}/>
         </div>
       </div>
+
+      {canCreate && <div className="flex flex-wrap gap-2 items-center">
+        <p className="w-full text-xs text-slate-600">Each simulation saves a labelled input for {stage} and requests real ML analysis. Scenario names describe inputs only.</p>
+        {['normal', 'abnormal', 'recovery'].map(kind =>
+          <Btn key={kind} v="secondary" disabled={simulating || aiAnalyzing || manualSaving || readingsLoading}
+            onClick={() => handleSimulate(kind)}><Zap size={16}/>Simulate {kind} reading</Btn>)}
+        {simulating && <span role="status">Saving and analyzing. Cloud services may be starting…</span>}
+      </div>}
 
       {readingsError && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -258,7 +271,7 @@ export default function Monitoring() {
           </label>
 
           <div className="flex items-end">
-            <Btn type="submit" className="w-full" disabled={!canCreate || manualSaving}>
+            <Btn type="submit" className="w-full" disabled={!canCreate || manualSaving || simulating}>
               {manualSaving ? 'Saving...' : 'Save Manual Reading'}
             </Btn>
           </div>
@@ -277,7 +290,7 @@ export default function Monitoring() {
         </Card>
       ) : !last ? (
         <Card className="p-5">
-          <Empty text="No water readings found yet. Add a manual reading or use Simulate New Reading to create the first record." />
+          <Empty text="No readings for this stage in the loaded records. Select a different stage or add a reading." />
         </Card>
       ) : (
         <>

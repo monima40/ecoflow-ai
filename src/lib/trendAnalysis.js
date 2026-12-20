@@ -15,7 +15,7 @@ export function calculateTrend(readings, key) {
     const previous = valid
       .slice(0, -1)
       .reverse()
-      .find((r) => r.t < latest.t);
+      .find((r) => r.t < latest.t && (r.stage ?? 'unspecified') === (latest.stage ?? 'unspecified'));
 
     if (!previous) return null;
 
