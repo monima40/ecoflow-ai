@@ -13,6 +13,10 @@ EcoFlow AI helps industrial effluent treatment plant (ETP) teams in Bangladesh s
 
 [GitHub](https://github.com/monima40/ecoflow-ai) · [Express backend](https://ecoflow-ai-q0uf.onrender.com/) · [FastAPI ML service](https://ecoflow-ai-ml.onrender.com/)
 
+**API reference** · [Express Swagger UI](https://ecoflow-ai-q0uf.onrender.com/api-docs) · [OpenAPI JSON](https://ecoflow-ai-q0uf.onrender.com/api-docs.json) · [FastAPI Swagger UI](https://ecoflow-ai-ml.onrender.com/docs)
+
+Explore request formats, role permissions and response examples in the read-only Express reference. The FastAPI reference covers the prediction service.
+
 The dashboard requires a factory account. The first request can take a moment while the cloud services wake up. If an analysis times out, refresh history before submitting it again.
 
 ## A shift handover should answer three questions

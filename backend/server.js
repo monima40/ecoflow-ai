@@ -25,6 +25,7 @@ app.use(cors({
 }));
 
 app.use(express.json());
+require('./docs')(app);
 app.use('/api/subscriptions', require('./routes/subscriptions'));
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
