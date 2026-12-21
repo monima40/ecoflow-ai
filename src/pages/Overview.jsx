@@ -163,7 +163,7 @@ const scoreColor =
   <div className="grid lg:grid-cols-3 gap-6">
    <Card className="min-w-0 overflow-hidden lg:col-span-2"><div className="p-5 pb-3"><h2 className="font-semibold text-navy-900">Recent unresolved alerts</h2><p className="mt-1 text-xs text-slate-500">Review and follow up on the latest system findings.</p></div>
     {alerts.length===0?<Empty text="No unresolved alerts loaded."/>:<div className="overflow-x-auto"><table className="w-full"><thead><tr>{['ID','Parameter','Detected issue','Severity','Time','ML classification','Investigation',''].map(h=><th key={h}>{h}</th>)}</tr></thead>
-     <tbody>{alerts.slice(0,5).map(a=><tr key={a.id}><td className="font-medium">{a.id}</td><td>{a.parameters.join(', ') || 'ML'}</td><td className="min-w-48">{a.explanation}</td><td><Badge v={a.severity}/></td><td className="whitespace-nowrap">{fmt(a.t)}</td><td>{a.isAnomaly?'Outlier':'Inlier'}</td><td><Badge v={a.workflow.status}/></td>
+     <tbody>{alerts.slice(0,5).map(a=><tr key={a.id}><td className="font-medium">{a.id}</td><td>{a.parameters.join(', ') || 'ML'}</td><td className="min-w-48">{a.explanation}</td><td><Badge v={a.severity}/></td><td className="whitespace-nowrap">{fmt(a.t)}</td><td>{a.isMock?'Mock prediction':a.isAnomaly?'Outlier':'Inlier'}</td><td><Badge v={a.workflow.status}/></td>
       <td><Btn v="secondary" className="!py-1" onClick={()=>nav('/insights?incident='+a.id)}>Review</Btn></td></tr>)}</tbody></table></div>}</Card>
    <Card className="p-5"><h2 className="font-semibold text-navy-900 mb-1">ETP system status</h2><p className="text-xs text-slate-500">Latest reading · {last.stage} · {last.source}</p>
     <p className="my-3">Configured condition <Badge v={worst(last,cfg)}/></p>

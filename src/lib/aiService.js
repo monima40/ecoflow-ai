@@ -1,6 +1,11 @@
 
 import API from './api';
 
+// Historical backend fixtures used two explicit messages. Never infer this from a score or input source.
+export function isMockPrediction(explanation) {
+  return /mock prediction/i.test(explanation) || /^Mock anomaly for backend test\.?$/i.test(explanation?.trim());
+}
+
 export function normalizePrediction(data) {
   const result = data?.analysis ?? data?.prediction;
 
@@ -49,7 +54,7 @@ export function normalizePrediction(data) {
       ? result.parameters
       : [],
     explanation,
-    isMock: /mock prediction/i.test(explanation),
+    isMock: isMockPrediction(explanation),
     source: result.source ?? null,
     createdAt: result.createdAt ?? null,
   };

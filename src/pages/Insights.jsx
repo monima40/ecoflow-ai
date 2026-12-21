@@ -55,12 +55,8 @@ function formatTime(timestamp) {
     : 'Unavailable';
 }
 
-function isMockPrediction(record) {
-  return record.isMock || /^Mock anomaly for backend test\.?$/i.test(record.explanation?.trim());
-}
-
 function AnalysisDetails({ record, onClose }) {
-  const mock = isMockPrediction(record);
+  const mock = record.isMock;
   return (
     <Modal title="Analysis details" onClose={onClose}>
       <div className="space-y-4 break-words text-sm text-slate-700">
@@ -133,7 +129,7 @@ function AIRecordsTable({ records, onSelect, emptyText, alerts = false }) {
                   {record.source || 'Unknown'} · {record.stage}
                 </Badge>
 
-                {isMockPrediction(record) && (
+                {record.isMock && (
                   <span className="block text-xs text-amber-700 mt-1">
                     Mock prediction
                   </span>
@@ -370,7 +366,7 @@ function BackendAISection() {
 
               <div className="border border-slate-200 rounded-xl p-4">
                 <p className="text-xs text-slate-500 mb-2">
-                  ML classification
+                  {focus.isMock ? 'Recorded test classification' : 'ML classification'}
                 </p>
 
                 <p className="font-semibold text-navy-900">
@@ -380,7 +376,7 @@ function BackendAISection() {
 
               <div className="border border-slate-200 rounded-xl p-4">
                 <p className="text-xs text-slate-500 mb-2">
-                  Raw Isolation Forest score
+                  {focus.isMock ? 'Recorded test score' : 'Raw Isolation Forest score'}
                 </p>
 
                 <p className="font-mono font-semibold text-navy-900 break-all">
@@ -389,14 +385,14 @@ function BackendAISection() {
               </div>
             </div>
 
-            <p className="text-xs text-slate-500">
+            {!focus.isMock && <p className="text-xs text-slate-500">
               Positive scores indicate inliers; negative scores
               indicate outliers. Zero is the decision boundary.
               The score is model-dependent, not a probability,
               confidence percentage or risk percentage.
-            </p>
+            </p>}
 
-            {!focus.isAnomaly &&
+            {!focus.isMock && !focus.isAnomaly &&
               ['Warning', 'Critical'].includes(focus.severity) && (
                 <div className="flex gap-2 items-start rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                   <AlertTriangle size={18} className="shrink-0" />

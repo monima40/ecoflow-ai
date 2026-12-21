@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Badge, Btn } from './ui';
 import API from '../lib/api';
+import { isMockPrediction } from '../lib/aiService';
 import { useAuth } from '../auth/AuthContext';
 import { useApp } from '../store';
 import { fmt } from '../lib/engine';
@@ -58,7 +59,7 @@ export default function Investigation({ incident, onClose }) {
         <Badge v={alert.severity}/><Badge v={workflow.status}/>
         <span>{fmt(alert.createdAt)} · {alert.source} · {alert.readingId?.stage || 'unspecified'}</span>
       </div>
-      <p>ML classification: {alert.isAnomaly ? 'Outlier' : 'Inlier'} · Raw score: {alert.anomalyScore}</p>
+      <p>{isMockPrediction(alert.explanation) ? 'Historical mock prediction' : 'ML classification'}: {alert.isAnomaly ? 'Outlier' : 'Inlier'} · Raw score: {alert.anomalyScore}</p>
       <div className="rounded-xl bg-slate-50 p-4">
         pH {alert.ph} · {alert.temperature} °C · {alert.turbidity} NTU
         <p>{alert.parameters?.join(', ')}</p>
