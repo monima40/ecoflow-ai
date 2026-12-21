@@ -15,6 +15,7 @@ import { useApp } from '../store';
 import { KEYS, PARAMS, fmt } from '../lib/engine';
 
 import {
+  Modal,
   Card,
   Badge,
   Btn,
@@ -52,6 +53,40 @@ function formatTime(timestamp) {
   return Number.isFinite(timestamp)
     ? fmt(timestamp)
     : 'Unavailable';
+}
+
+function isMockPrediction(record) {
+  return record.isMock || /^Mock anomaly for backend test\.?$/i.test(record.explanation?.trim());
+}
+
+function AnalysisDetails({ record, onClose }) {
+  const mock = isMockPrediction(record);
+  return (
+    <Modal title="Analysis details" onClose={onClose}>
+      <div className="space-y-4 break-words text-sm text-slate-700">
+        <p>{Number.isFinite(record.t) ? new Date(record.t).toLocaleString('en-GB') : 'Date unavailable'}</p>
+        <p>Input: {record.source || 'Unknown'} · Stage: {record.stage || 'unspecified'}</p>
+        {mock && <p className="font-semibold text-amber-700">Historical mock prediction — backend test only</p>}
+        <dl className="grid grid-cols-2 gap-3">
+          <dt>Risk severity</dt><dd><Badge v={record.severity} /></dd>
+          <dt>{mock ? 'Recorded classification' : 'ML classification'}</dt><dd>{classification(record)}</dd>
+          <dt>{mock ? 'Recorded test score' : 'Raw ML score'}</dt><dd className="font-mono">{formatScore(record.anomalyScore)}</dd>
+          {KEYS.map(key => (
+            <div key={key} className="col-span-2 grid grid-cols-2 gap-3">
+              <dt>{PARAMS[key].label}</dt>
+              <dd>{Number.isFinite(record.values?.[key])
+                ? `${record.values[key]} ${PARAMS[key].unit}` : 'Unavailable'}</dd>
+            </div>
+          ))}
+        </dl>
+        <p><strong>Affected parameters</strong> {record.parameters?.join(', ') || 'None reported'}</p>
+        <div className="rounded-xl bg-teal-50 p-4">
+          <h3 className="font-semibold text-teal-950">Saved explanation</h3>
+          <p className="mt-2 whitespace-pre-wrap">{record.explanation || 'No explanation available.'}</p>
+        </div>
+      </div>
+    </Modal>
+  );
 }
 
 // Backend records are read-only.
@@ -98,7 +133,7 @@ function AIRecordsTable({ records, onSelect, emptyText, alerts = false }) {
                   {record.source || 'Unknown'} · {record.stage}
                 </Badge>
 
-                {record.isMock && (
+                {isMockPrediction(record) && (
                   <span className="block text-xs text-amber-700 mt-1">
                     Mock prediction
                   </span>
@@ -146,6 +181,8 @@ function BackendAISection() {
   const incident = query.get('incident');
   const [selectedId, setSelectedId] = useState(query.get('ai'));
   useEffect(() => setSelectedId(query.get('ai')), [query]);
+  const [detailId, setDetailId] = useState(null);
+  const detail = detailId && aiHistory.find(record => record.id === detailId);
   const [riskFilter, setRiskFilter] = useState('All');
 
   if (!canViewAI) {
@@ -448,9 +485,10 @@ function BackendAISection() {
           </p>
         </div>
 
+        {detail && <AnalysisDetails record={detail} onClose={() => setDetailId(null)} />}
         <AIRecordsTable
           records={aiHistory}
-          onSelect={setSelectedId}
+          onSelect={setDetailId}
           emptyText={
             aiLoading
               ? 'Loading AI history...'
